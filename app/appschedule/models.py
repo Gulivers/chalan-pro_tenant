@@ -320,7 +320,8 @@ class EventImage(models.Model):
     event = models.ForeignKey(Event, on_delete=models.PROTECT, related_name='images', null=True, blank=True)
     # WorkAccount es el campo principal para identificar las imágenes globales por obra
     work_account = models.ForeignKey('apptransactions.WorkAccount', on_delete=models.PROTECT, related_name='images', null=True, blank=True)
-    image = models.ImageField(upload_to=EventImageUploadTo())
+    # FileField (not ImageField): folder accepts images, PDF and CAD drawings.
+    image = models.FileField(upload_to=EventImageUploadTo())
     uploaded_at = models.DateTimeField(auto_now_add=True)
     uploaded_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
 
