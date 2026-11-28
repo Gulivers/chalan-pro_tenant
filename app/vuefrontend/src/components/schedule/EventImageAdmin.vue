@@ -323,14 +323,12 @@ export default {
       }
 
       try {
+        // Do not set Content-Type manually: the browser must add the multipart boundary.
         const response = await axios.post(
           `/api/event-images/upload/`,
-          formData,
-          {
-            headers: { "Content-Type": "multipart/form-data" },
-          }
+          formData
         );
-        this.images = response.data || [];
+        this.images = Array.isArray(response.data) ? response.data : [];
         await this.fetchImages();
         this.$nextTick(() => {
           const gallery = this.$refs.galleryWrapper;
@@ -341,13 +339,19 @@ export default {
         Swal.fire({
           icon: "success",
           toast: true,
-          title: "Images uploaded",
+          title: "Files uploaded",
           showConfirmButton: false,
           timer: 1500,
         });
       } catch (error) {
         console.error("[❌] Error uploading images:", error);
-        Swal.fire("Oops!", "Error uploading image(s).", "error");
+        const data = error?.response?.data;
+        const detail =
+          (typeof data?.detail === "string" && data.detail) ||
+          (typeof data?.error === "string" && data.error) ||
+          (Array.isArray(data?.detail) && data.detail.join("; ")) ||
+          "Error uploading file(s).";
+        Swal.fire("Oops!", detail, "error");
       }
     },
     async deleteImage(imageId) {
