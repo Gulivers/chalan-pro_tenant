@@ -28,9 +28,16 @@ _MAX_AGE_SECONDS = int(getattr(settings, 'SIGNED_MEDIA_MAX_AGE', 300))
 ALLOWED_IMAGE_EXTENSIONS = frozenset({
     '.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.tif', '.tiff',
 })
+ALLOWED_CAD_EXTENSIONS = frozenset({
+    '.dwg', '.dxf', '.dwf', '.dwt',
+})
 ALLOWED_DOCUMENT_EXTENSIONS = frozenset({
     '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.txt', '.rtf',
 }) | ALLOWED_IMAGE_EXTENSIONS
+# Work Order Folder (EventImage): bitmaps + PDF + AutoCAD drawings.
+ALLOWED_EVENT_FOLDER_EXTENSIONS = (
+    ALLOWED_IMAGE_EXTENSIONS | frozenset({'.pdf'}) | ALLOWED_CAD_EXTENSIONS
+)
 
 ACTIVE_CONTENT_EXTENSIONS = frozenset({
     '.html', '.htm', '.xhtml', '.svg', '.xml', '.js', '.mjs', '.css',
@@ -198,11 +205,31 @@ def validate_upload_file(uploaded_file, *, images_only: bool = False) -> None:
         validate_upload_file(uploaded_file, images_only=True)
 
 
+def validate_event_folder_file(uploaded_file) -> None:
+    """Validate Work Order Folder uploads (images, PDF, AutoCAD)."""
+    if uploaded_file is None:
+        raise ValidationError('No file provided.')
+
+    name = getattr(uploaded_file, 'name', '') or ''
+    ext = os.path.splitext(name)[1].lower()
+    content_type = (getattr(uploaded_file, 'content_type', None) or '').split(';', 1)[0].strip().lower()
+
+    if ext in ACTIVE_CONTENT_EXTENSIONS or content_type in ACTIVE_CONTENT_TYPES:
+        raise ValidationError('This file type is not allowed.')
+    if not ext or ext not in ALLOWED_EVENT_FOLDER_EXTENSIONS:
+        raise ValidationError(
+            'Allowed: images (JPG, PNG, WebP), PDF, AutoCAD (DWG, DXF, DWF).'
+        )
+    if ext in ALLOWED_IMAGE_EXTENSIONS or content_type.startswith('image/'):
+        validate_upload_file(uploaded_file, images_only=True)
+
+
 def uuid_upload_filename(filename: str) -> str:
     ext = os.path.splitext(filename or '')[1].lower()
     if ext in ACTIVE_CONTENT_EXTENSIONS:
         ext = ''
-    if ext and ext not in (ALLOWED_DOCUMENT_EXTENSIONS | ALLOWED_IMAGE_EXTENSIONS):
+    allowed = ALLOWED_DOCUMENT_EXTENSIONS | ALLOWED_IMAGE_EXTENSIONS | ALLOWED_CAD_EXTENSIONS
+    if ext and ext not in allowed:
         ext = ''
     return f'{uuid.uuid4().hex}{ext}'
 

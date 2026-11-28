@@ -14,6 +14,7 @@
         type="file"
         class="jr-sr-only"
         multiple
+        accept=".jpg,.jpeg,.png,.webp,.bmp,.pdf,.dwg,.dxf,.dwf,.dwt,image/*,application/pdf"
         @change="handleImageUpload" />
       <div class="jr-event-folder__upload-content">
         <span class="jr-event-folder__upload-icon-wrap" aria-hidden="true">
@@ -46,21 +47,21 @@
             :key="img.id"
             class="jr-event-folder__box">
             <div class="jr-event-folder__tile">
-              <template v-if="isAutoCAD(img.image_url)">
+              <template v-if="isAutoCADFile(img)">
                 <button
                   type="button"
                   class="jr-event-folder__thumb jr-event-folder__thumb--file"
-                  :title="getFileName(img.image_url)"
+                  :title="displayName(img)"
                   @click="openAutoCADViewer(img.image_url)">
                   <img
-                    :src="getFileIcon(img.image_url)"
+                    :src="fileIconFor(img)"
                     alt=""
                     class="jr-event-folder__icon" />
                   <span class="jr-event-folder__name">
-                    {{ getFileName(img.image_url) }}
+                    {{ displayName(img) }}
                   </span>
                   <JRBadge
-                    :value="getFileExt(img.image_url)"
+                    :value="extLabel(img)"
                     severity="info"
                     class="jr-event-folder__badge" />
                 </button>
@@ -75,18 +76,18 @@
                 </button>
               </template>
 
-              <template v-else-if="isDocument(img.image_url)">
+              <template v-else-if="isPdfFile(img)">
                 <button
                   type="button"
                   class="jr-event-folder__thumb jr-event-folder__thumb--file"
-                  :title="`Click to open/download ${getFileName(img.image_url)}`"
+                  :title="`Click to open/download ${displayName(img)}`"
                   @click.prevent="downloadDocument(img.image_url)">
                   <img
-                    :src="getFileIcon(img.image_url)"
+                    :src="fileIconFor(img)"
                     alt=""
                     class="jr-event-folder__icon" />
                   <span class="jr-event-folder__name">
-                    {{ getFileName(img.image_url) }}
+                    {{ displayName(img) }}
                   </span>
                   <JRBadge
                     value="PDF"
@@ -104,39 +105,11 @@
                 </button>
               </template>
 
-              <template
-                v-else-if="
-                  !img.image_url.match(/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i)
-                ">
-                <div class="jr-event-folder__thumb jr-event-folder__thumb--file">
-                  <img
-                    :src="getFileIcon(img.image_url)"
-                    alt=""
-                    class="jr-event-folder__icon" />
-                  <span class="jr-event-folder__name">
-                    {{ getFileName(img.image_url) }}
-                  </span>
-                  <JRBadge
-                    :value="getFileExt(img.image_url)"
-                    severity="secondary"
-                    class="jr-event-folder__badge" />
-                </div>
-                <button
-                  v-if="canDeleteImage"
-                  type="button"
-                  class="jr-event-folder__delete"
-                  aria-label="Delete file"
-                  title="Delete file"
-                  @click.stop="deleteImage(img.id)">
-                  <TrashIcon aria-hidden="true" />
-                </button>
-              </template>
-
-              <template v-else>
+              <template v-else-if="isImageFile(img)">
                 <button
                   type="button"
                   class="jr-event-folder__thumb jr-event-folder__thumb--image"
-                  :aria-label="`View ${getFileName(img.image_url)}`"
+                  :aria-label="`View ${displayName(img)}`"
                   @click="openImageViewer(img.image_url)">
                   <img :src="img.image_url" alt="" class="jr-event-folder__img" />
                 </button>
@@ -146,6 +119,31 @@
                   class="jr-event-folder__delete"
                   aria-label="Delete image"
                   title="Delete image"
+                  @click.stop="deleteImage(img.id)">
+                  <TrashIcon aria-hidden="true" />
+                </button>
+              </template>
+
+              <template v-else>
+                <div class="jr-event-folder__thumb jr-event-folder__thumb--file">
+                  <img
+                    :src="fileIconFor(img)"
+                    alt=""
+                    class="jr-event-folder__icon" />
+                  <span class="jr-event-folder__name">
+                    {{ displayName(img) }}
+                  </span>
+                  <JRBadge
+                    :value="extLabel(img)"
+                    severity="secondary"
+                    class="jr-event-folder__badge" />
+                </div>
+                <button
+                  v-if="canDeleteImage"
+                  type="button"
+                  class="jr-event-folder__delete"
+                  aria-label="Delete file"
+                  title="Delete file"
                   @click.stop="deleteImage(img.id)">
                   <TrashIcon aria-hidden="true" />
                 </button>
@@ -241,9 +239,40 @@ export default {
         this.processFiles(files);
       }
     },
-    getFileExt(fileUrl) {
-      if (!fileUrl || typeof fileUrl !== "string") return "";
-      return fileUrl.split(".").pop().toUpperCase();
+    fileExt(img) {
+      const fromApi = String(img?.file_ext || "")
+        .trim()
+        .toLowerCase();
+      if (fromApi) return fromApi;
+      const name = String(img?.file_name || img?.image || "");
+      const match = name.match(/\.([a-z0-9]+)(?:\?|$)/i);
+      return match ? match[1].toLowerCase() : "";
+    },
+    extLabel(img) {
+      return (this.fileExt(img) || "FILE").toUpperCase();
+    },
+    displayName(img) {
+      const name = String(img?.file_name || "").trim();
+      if (name) return name;
+      return `File ${img?.id || ""}`.trim();
+    },
+    isImageFile(img) {
+      if (typeof img?.is_image === "boolean") return img.is_image;
+      return ["jpg", "jpeg", "png", "gif", "webp", "bmp", "tif", "tiff"].includes(
+        this.fileExt(img)
+      );
+    },
+    isPdfFile(img) {
+      return this.fileExt(img) === "pdf";
+    },
+    isAutoCADFile(img) {
+      return ["dwg", "dxf", "dwf", "dwt"].includes(this.fileExt(img));
+    },
+    fileIconFor(img) {
+      const ext = this.fileExt(img);
+      if (ext === "pdf") return filePdfIcon;
+      if (["dwg", "dxf", "dwf", "dwt"].includes(ext)) return fileAutocadIcon;
+      return fileGenericIcon;
     },
     async handleImageUpload(event) {
       const files = event.target.files;
@@ -354,34 +383,6 @@ export default {
     closeImageViewer() {
       this.selectedImageUrl = null;
     },
-    isAutoCAD(fileUrl) {
-      const ext = fileUrl.split(".").pop().toLowerCase();
-      return ["dwg", "dxf", "dwf", "dwt"].includes(ext);
-    },
-    isDocument(fileUrl) {
-      if (!fileUrl || typeof fileUrl !== "string") return false;
-      const ext = fileUrl.split(".").pop().toLowerCase();
-      return ["pdf"].includes(ext);
-    },
-    getFileIcon(fileUrl) {
-      if (!fileUrl || typeof fileUrl !== "string")
-        return fileGenericIcon;
-      const ext = fileUrl.split(".").pop().toLowerCase();
-      switch (ext) {
-        case "pdf":
-          return filePdfIcon;
-        case "dwg":
-        case "dxf":
-        case "dwf":
-        case "dwt":
-          return fileAutocadIcon;
-        default:
-          return fileGenericIcon;
-      }
-    },
-    getFileName(fileUrl) {
-      return fileUrl.split("/").pop();
-    },
     openAutoCADViewer(fileUrl) {
       const encodedUrl = encodeURIComponent(fileUrl);
       const viewerUrl = `https://viewer.autodesk.com/?url=${encodedUrl}`;
@@ -389,13 +390,6 @@ export default {
     },
     async downloadDocument(fileUrl) {
       window.open(fileUrl, "_blank");
-    },
-    showDeleteBtn(fileUrl) {
-      const ext = fileUrl.split(".").pop().toLowerCase();
-      return (
-        ["pdf", "dwg", "dxf", "dwf", "dwt"].includes(ext) ||
-        this.isImageFile(fileUrl)
-      );
     },
   },
 };
