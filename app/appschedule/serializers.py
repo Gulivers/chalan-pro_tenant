@@ -338,11 +338,40 @@ class AbsenceReasonSerializer(serializers.ModelSerializer):
 
 class EventImageSerializer(serializers.ModelSerializer):
     image_url = serializers.SerializerMethodField()
+    file_name = serializers.SerializerMethodField()
+    file_ext = serializers.SerializerMethodField()
+    is_image = serializers.SerializerMethodField()
 
     class Meta:
         model = EventImage
-        fields = ['id', 'event', 'work_account', 'image', 'image_url', 'uploaded_at', 'uploaded_by']
-        read_only_fields = ['id', 'uploaded_at', 'uploaded_by', 'image_url']
+        fields = [
+            'id',
+            'event',
+            'work_account',
+            'image',
+            'image_url',
+            'file_name',
+            'file_ext',
+            'is_image',
+            'uploaded_at',
+            'uploaded_by',
+        ]
+        read_only_fields = [
+            'id',
+            'uploaded_at',
+            'uploaded_by',
+            'image_url',
+            'file_name',
+            'file_ext',
+            'is_image',
+        ]
+
+    def _stored_basename(self, obj):
+        if not obj.image or not obj.image.name:
+            return ''
+        import os
+
+        return os.path.basename(obj.image.name)
 
     def get_image_url(self, obj):
         if not obj.image:
@@ -350,3 +379,20 @@ class EventImageSerializer(serializers.ModelSerializer):
         from project.media_access import build_signed_media_url
 
         return build_signed_media_url(self.context.get('request'), obj.image)
+
+    def get_file_name(self, obj):
+        return self._stored_basename(obj) or None
+
+    def get_file_ext(self, obj):
+        import os
+
+        name = self._stored_basename(obj)
+        if not name:
+            return ''
+        return os.path.splitext(name)[1].lstrip('.').lower()
+
+    def get_is_image(self, obj):
+        from project.media_access import ALLOWED_IMAGE_EXTENSIONS
+
+        ext = self.get_file_ext(obj)
+        return bool(ext) and f'.{ext}' in ALLOWED_IMAGE_EXTENSIONS

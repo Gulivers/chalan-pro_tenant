@@ -947,18 +947,22 @@ class EventImageViewSet(viewsets.ModelViewSet):
 
         images = request.FILES.getlist('images')
         if not images:
-            return Response({'error': 'No images uploaded'}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({'error': 'No files uploaded'}, status=status.HTTP_400_BAD_REQUEST)
 
         from django.core.exceptions import ValidationError as DjangoValidationError
-        from project.media_access import validate_upload_file
+        from project.media_access import validate_event_folder_file
 
         created_images = []
         for img in images:
             try:
-                validate_upload_file(img, images_only=True)
+                validate_event_folder_file(img)
             except DjangoValidationError as exc:
                 return Response(
-                    {'detail': '; '.join(exc.messages) if hasattr(exc, 'messages') else 'Invalid image.'},
+                    {
+                        'detail': '; '.join(exc.messages)
+                        if hasattr(exc, 'messages')
+                        else 'Invalid file.'
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             instance = EventImage.objects.create(
