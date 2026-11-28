@@ -365,6 +365,10 @@ class EventImageSerializer(serializers.ModelSerializer):
             'file_ext',
             'is_image',
         ]
+        extra_kwargs = {
+            # Prefer signed image_url in the SPA; avoid unsigned /media/... absolute URLs.
+            'image': {'write_only': True},
+        }
 
     def _stored_basename(self, obj):
         if not obj.image or not obj.image.name:
