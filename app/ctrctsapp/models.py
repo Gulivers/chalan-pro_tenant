@@ -10,9 +10,7 @@ from project.media_access import contract_file_upload_to
 # Modelo de Builder.
 class Builder(models.Model):
     name = models.CharField(max_length=255, null=True, verbose_name='Name')
-    trim_amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Trim Price SqFt', default=0)
-    rough_amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Rough Price SqFt', default=0)
-    travel_price_amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Travel Amount', default=0) 
+    travel_price_amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Travel Amount', default=0)
     party = models.ForeignKey('apptransactions.Party',on_delete=models.PROTECT, related_name='builders', null=True, blank=True)
     # Campos adicionales de Party
     rfc = models.CharField(max_length=50, blank=True, verbose_name='RFC')
@@ -59,8 +57,52 @@ class Builder(models.Model):
     def is_both(self):
         return self.customer_rank > 0 and self.supplier_rank > 0
 
+    def amount_for_category(self, category_id):
+        """SqFt rate for a crewsapp.Category id, or 0 if unset."""
+        if not category_id:
+            return 0
+        row = self.category_amounts.filter(category_id=category_id).first()
+        return row.amount if row else 0
+
     def __str__(self):
         return self.name
+
+
+class BuilderCategoryAmount(models.Model):
+    """Per Job Type (crewsapp.Category) SqFt rate for Builder Job Price."""
+    builder = models.ForeignKey(
+        Builder,
+        on_delete=models.CASCADE,
+        related_name='category_amounts',
+        verbose_name='Builder',
+    )
+    category = models.ForeignKey(
+        'crewsapp.Category',
+        on_delete=models.CASCADE,
+        related_name='builder_sqft_amounts',
+        verbose_name='Job Type',
+    )
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        verbose_name='SqFt Amount',
+        default=0,
+    )
+
+    class Meta:
+        verbose_name = 'Builder Category Amount'
+        verbose_name_plural = 'Builder Category Amounts'
+        ordering = ['category__name', 'id']
+        constraints = [
+            UniqueConstraint(
+                fields=['builder', 'category'],
+                name='uniq_builder_category_amount',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.builder_id}:{self.category_id}={self.amount}'
+
 
 # Modelo de Job.
 class Job(models.Model):
@@ -100,11 +142,9 @@ class HouseModel(models.Model):
     def __str__(self):
         return self.name
 
-# Modelo de Work Price.
+# Modelo de Work Price (catálogo de opciones Piece Work).
 class WorkPrice(models.Model):
     name = models.CharField(max_length=255, verbose_name='Nombre')
-    trim = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Trim', default=0)
-    rough = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Rough', default=0)
     unit_price = models.CharField(max_length=255, verbose_name='Unit Price Type')
     builders = models.ManyToManyField(Builder, related_name='work_prices', verbose_name='Builders')
 
@@ -116,22 +156,88 @@ class WorkPrice(models.Model):
     def __str__(self):
         return self.name
 
+    def amount_for_category(self, category_id):
+        """Unit amount for a crewsapp.Category id, or 0 if unset."""
+        if not category_id:
+            return 0
+        row = self.category_amounts.filter(category_id=category_id).first()
+        return row.amount if row else 0
+
+
+class WorkPriceCategoryAmount(models.Model):
+    """Per Job Type (crewsapp.Category) unit amount for a WorkPrice option."""
+    work_price = models.ForeignKey(
+        WorkPrice,
+        on_delete=models.CASCADE,
+        related_name='category_amounts',
+        verbose_name='Work Price',
+    )
+    category = models.ForeignKey(
+        'crewsapp.Category',
+        on_delete=models.CASCADE,
+        related_name='work_price_amounts',
+        verbose_name='Job Type',
+    )
+    amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        verbose_name='Amount',
+        default=0,
+    )
+
+    class Meta:
+        verbose_name = 'Work Price Category Amount'
+        verbose_name_plural = 'Work Price Category Amounts'
+        ordering = ['category__name', 'id']
+        constraints = [
+            UniqueConstraint(
+                fields=['work_price', 'category'],
+                name='uniq_workprice_category_amount',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.work_price_id}:{self.category_id}={self.amount}'
+
 # Modelo de Work this.contract.
 class Contract(models.Model):
-    TYPE_CHOICES = [
-        ('Rough', 'Rough'),
-        ('Trim', 'Trim'),
+    COUNTERPARTY_BUILDER = 'builder'
+    COUNTERPARTY_CREW = 'crew'
+    COUNTERPARTY_KIND_CHOICES = [
+        (COUNTERPARTY_BUILDER, 'Builder'),
+        (COUNTERPARTY_CREW, 'Crew'),
     ]
 
     DOC_TYPE_CHOICES = [
-    ('Contract', 'Contract'),
-    ('Bid', 'Bid'),
+        ('Contract', 'Contract'),
+        ('Bid', 'Bid'),
     ]
-    
+
     date_created = models.DateTimeField(auto_now_add=timezone.now)
     last_updated = models.DateTimeField(auto_now=True)
-    type = models.CharField(max_length=5, choices=TYPE_CHOICES)
+    # Commercial nature: Builder×Contract/Bid = revenue side; Crew×Contract/Bid = labor cost side.
+    counterparty_kind = models.CharField(
+        max_length=10,
+        choices=COUNTERPARTY_KIND_CHOICES,
+        default=COUNTERPARTY_BUILDER,
+        verbose_name='Counterparty Kind',
+    )
     doc_type = models.CharField(max_length=10, choices=DOC_TYPE_CHOICES, default='Contract')
+    crew_category = models.ForeignKey(
+        'crewsapp.Category',
+        on_delete=models.PROTECT,
+        related_name='contracts',
+        verbose_name='Crew Category',
+    )
+    crew = models.ForeignKey(
+        'crewsapp.Crew',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='contracts',
+        verbose_name='Crew',
+        help_text='Optional crew when counterparty_kind is crew.',
+    )
     # Nuevo: referencia a la Work Account para encapsular la obra
     work_account = models.ForeignKey('apptransactions.WorkAccount', on_delete=models.PROTECT, null=True, blank=True, related_name='contracts', verbose_name='Work Account')
     # Campos legacy (se sincronizan desde work_account para mantener reportes/plantillas)
@@ -157,6 +263,21 @@ class Contract(models.Model):
     needs_reprint = models.BooleanField(default=False)
     schedule = models.ForeignKey('appschedule.Event', on_delete=models.PROTECT, blank=True, null=True, related_name='contracts', verbose_name='Schedule')
 
+    @property
+    def type(self):
+        """Legacy alias: category name (Rough/Trim/…). Prefer crew_category."""
+        if self.crew_category_id:
+            return self.crew_category.name
+        return ''
+
+    @property
+    def is_revenue_side(self):
+        return self.counterparty_kind == self.COUNTERPARTY_BUILDER
+
+    @property
+    def is_cost_side(self):
+        return self.counterparty_kind == self.COUNTERPARTY_CREW
+
     def save(self, *args, **kwargs):
         # Sincronizar campos legacy desde work_account si está presente
         if self.work_account:
@@ -181,16 +302,26 @@ class Contract(models.Model):
     def __str__(self):
         return f"Contract {self.id} - {self.created_by}"
     
-# Modelo de Work Details this.contract.
+# Snapshot of Piece Work options on a contract (qty × amount for the contract Job Type).
 class ContractDetails(models.Model):
     cdname = models.CharField(max_length=255, verbose_name='Nombre')
-    cdtrim = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Trim Qty', default=0)
-    cdtrim_qty = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Trim', default=0)
-    cdrough = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Rough', default=0)
-    cdrough_qty = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Rough Qty', default=0)
+    cdqty = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Qty', default=0)
+    cdamount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Amount', default=0)
     cdunit_price = models.CharField(max_length=255, verbose_name='Unit Price Type')
-    cdwork_price = models.ForeignKey(WorkPrice, on_delete=models.CASCADE, related_name='priceDetails', verbose_name='Price Details', null=True)
-    contract_details = models.ForeignKey(Contract, on_delete=models.CASCADE, related_name='contract_details', verbose_name='Work Price Details', null=True)
+    cdwork_price = models.ForeignKey(
+        WorkPrice,
+        on_delete=models.CASCADE,
+        related_name='priceDetails',
+        verbose_name='Price Details',
+        null=True,
+    )
+    contract_details = models.ForeignKey(
+        Contract,
+        on_delete=models.CASCADE,
+        related_name='contract_details',
+        verbose_name='Work Price Details',
+        null=True,
+    )
 
     class Meta:
         verbose_name = 'Contract Detail'

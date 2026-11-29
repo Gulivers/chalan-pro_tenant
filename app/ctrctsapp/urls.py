@@ -37,7 +37,7 @@ urlpatterns = [
         name='create-contract-pdf-job',
     ),
     path('api/builder/<int:pk>/workprices/', BuilderViewSet.as_view({'get': 'workprices'}), name='builder-workprices'),
-    path('api/builder/<int:pk>/assign-workprices/', BuilderViewSet.as_view({'post': 'assign-workprices'}), name='assign-workprices'),
+    path('api/builder/<int:pk>/assign-workprices/', BuilderViewSet.as_view({'post': 'assign_workprices'}), name='assign-workprices'),
     
     # Schema endpoints
     path('api/schema/builder/', BuilderSchemaView.as_view(), name='builder-schema'),

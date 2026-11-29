@@ -183,6 +183,20 @@
             <span v-else>{{ data.name }}</span>
           </template>
         </Column>
+        <Column field="include_in_budget" :header="$t('crews.colBudget')" style="width: 7rem">
+          <template #body="{ data }">
+            <JRBadge
+              :value="data.include_in_budget ? $t('common.yes') : $t('common.no')"
+              :severity="data.include_in_budget ? 'success' : 'secondary'" />
+          </template>
+        </Column>
+        <Column field="include_in_schedule" :header="$t('crews.colSchedule')" style="width: 7rem">
+          <template #body="{ data }">
+            <JRBadge
+              :value="data.include_in_schedule ? $t('common.yes') : $t('common.no')"
+              :severity="data.include_in_schedule ? 'success' : 'secondary'" />
+          </template>
+        </Column>
         <Column
           v-if="hasRowActions"
           :header="$t('common.actions')"

@@ -9,19 +9,6 @@
           @click="goToEdit">
           {{ $t('contracts.form.editContract') }}
         </JRButton>
-        <div
-          v-if="hasPermission('ctrctsapp.add_contract') && !isReadOnly"
-          class="jr-contract-form__bid">
-          <JRCheckbox
-            inputId="docTypeCheckbox"
-            v-model="isBid"
-            :ariaLabel="$t('contracts.form.bid')"
-            :disabled="isReadOnly"
-            @update:modelValue="toggleDocType" />
-          <label class="jr-contract-form__bid-label" for="docTypeCheckbox">{{
-            $t('contracts.form.bid')
-          }}</label>
-        </div>
       </template>
     </JRPageHeader>
 
@@ -60,11 +47,11 @@
                 required
                 inputId="type"
                 :error="validationErrors.type">
-                <!-- Backend Contract.type is CharField max_length=5 with choices Rough|Trim only — not a Category FK. Submit the name string, never category id. -->
+                <!-- Saves Category id → crew_category_id; type keeps name for Rough/Trim UI. -->
                 <div data-jr-focus="type">
                   <JRSelect
                     inputId="type"
-                    v-model="newContract.type"
+                    v-model="newContract.crew_category_id"
                     :options="jobTypeOptions"
                     optionLabel="label"
                     optionValue="value"
@@ -73,6 +60,25 @@
                     :invalid="invalid"
                     :ariaDescribedby="describedby"
                     @update:modelValue="onJobTypeChange" />
+                </div>
+              </JRField>
+
+              <JRField
+                v-if="hasPermission('ctrctsapp.add_contract') && !isReadOnly"
+                class="jr-contract-form__field--bid"
+                :label="$t('contracts.form.bid')"
+                inputId="docTypeCheckbox"
+                :hint="$t('contracts.form.bidHint')">
+                <div class="jr-contract-form__bid" data-jr-focus="doc_type">
+                  <JRCheckbox
+                    inputId="docTypeCheckbox"
+                    v-model="isBid"
+                    :ariaLabel="$t('contracts.form.bid')"
+                    :disabled="isReadOnly"
+                    @update:modelValue="toggleDocType" />
+                  <label class="jr-contract-form__bid-label" for="docTypeCheckbox">{{
+                    $t('contracts.form.bid')
+                  }}</label>
                 </div>
               </JRField>
 
@@ -314,77 +320,61 @@
       <JRSection
         v-if="($route.path == '/contract-form' && (newContract.work_account || newContract.builder)) || $route.path !== '/contract-form'"
         :title="$t('contracts.form.sectionOptions')">
-        <!-- Create: work price qty grid — two columns -->
+        <!-- Create: work price qty grid — only options priced for the selected Job Type -->
         <div v-if="$route.path == '/contract-form'" class="jr-contract-form__options-split">
-          <div
-            v-for="(col, colIdx) in createOptionColumns"
-            :key="'wp-col-' + colIdx"
-            class="jr-contract-form__options">
-            <div class="jr-contract-form__options-head">
-              <span>Qty</span>
-              <span class="jr-contract-form__options-title">Options: {{ newContract.type }}</span>
-              <span>Amount</span>
-            </div>
+          <p
+            v-if="newContract.crew_category_id && !visibleCreateOptionRows.length"
+            class="jr-contract-form__options-empty"
+            role="status">
+            {{ $t('contracts.form.noOptionsForJobType', { type: newContract.type || '—' }) }}
+          </p>
+          <template v-else>
             <div
-              v-for="row in col"
-              :key="'wp-' + row.index"
-              class="jr-contract-form__options-row">
-              <template v-if="newContract.type === 'Trim'">
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  :id="'trim_qty' + row.index"
-                  class="jr-contract-form__opt-input jr-contract-form__opt-qty"
-                  :aria-label="`Quantity for ${row.price.name || 'option'}`"
-                  v-model.number="row.price.trim_qty"
-                  @focus="selectText"
-                  @input="updateAmount(row.index)" />
-                <input
-                  type="text"
-                  class="jr-contract-form__opt-input jr-contract-form__opt-name"
-                  :aria-label="`Option name ${row.price.name || row.index + 1}`"
-                  v-model="row.price.name"
-                  :placeholder="row.price.name"
-                  tabindex="-1" />
-                <input
-                  type="number"
-                  class="jr-contract-form__opt-input jr-contract-form__opt-amount"
-                  :aria-label="`Amount for ${row.price.name || 'option'}`"
-                  v-model.number="row.price.trim"
-                  @input="updateTotalOptions"
-                  @focus="selectText"
-                  :disabled="!row.price.trim_qty" />
-              </template>
-              <template v-else-if="newContract.type === 'Rough'">
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  :id="'rough_qty' + row.index"
-                  class="jr-contract-form__opt-input jr-contract-form__opt-qty"
-                  :aria-label="`Quantity for ${row.price.name || 'option'}`"
-                  v-model.number="row.price.rough_qty"
-                  @focus="selectText"
-                  @input="updateAmount(row.index)" />
-                <input
-                  type="text"
-                  class="jr-contract-form__opt-input jr-contract-form__opt-name"
-                  :aria-label="`Option name ${row.price.name || row.index + 1}`"
-                  v-model="row.price.name"
-                  :placeholder="row.price.name"
-                  tabindex="-1" />
-                <input
-                  type="number"
-                  class="jr-contract-form__opt-input jr-contract-form__opt-amount"
-                  :aria-label="`Amount for ${row.price.name || 'option'}`"
-                  v-model.number="row.price.rough"
-                  @input="updateTotalOptions"
-                  @focus="selectText"
-                  :disabled="!row.price.rough_qty" />
-              </template>
+              v-for="(col, colIdx) in createOptionColumns"
+              :key="'wp-col-' + colIdx"
+              class="jr-contract-form__options">
+              <div class="jr-contract-form__options-head">
+                <span>Qty</span>
+                <span class="jr-contract-form__options-title">Options: {{ newContract.type }}</span>
+                <span>Amount</span>
+              </div>
+              <div
+                v-for="row in col"
+                :key="'wp-' + row.index"
+                class="jr-contract-form__options-row">
+                <template v-if="newContract.crew_category_id">
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    :id="'opt_qty' + row.index"
+                    class="jr-contract-form__opt-input jr-contract-form__opt-qty"
+                    :aria-label="`Quantity for ${row.price.name || 'option'}`"
+                    v-model.number="row.price.qty"
+                    @focus="selectText"
+                    @input="updateAmount(row.index)" />
+                  <input
+                    type="text"
+                    class="jr-contract-form__opt-input jr-contract-form__opt-name"
+                    :aria-label="`Option name ${row.price.name || row.index + 1}`"
+                    v-model="row.price.name"
+                    :placeholder="row.price.name"
+                    tabindex="-1" />
+                  <input
+                    type="number"
+                    class="jr-contract-form__opt-input jr-contract-form__opt-amount"
+                    :aria-label="`Amount for ${row.price.name || 'option'}`"
+                    v-model.number="row.price.amount"
+                    @input="updateTotalOptions"
+                    @focus="selectText"
+                    :disabled="!(row.price.qty >= 1)"
+                    :title="row.price.qty >= 1
+                      ? undefined
+                      : `Unit amount for ${newContract.type || 'Job Type'}: ${row.price.unit_amount}`" />
+                </template>
+              </div>
             </div>
-          </div>
+          </template>
         </div>
 
         <!-- Edit/View: contract_details qty grid — two columns -->
@@ -402,7 +392,7 @@
               v-for="row in col"
               :key="'cd-' + row.index"
               class="jr-contract-form__options-row">
-              <template v-if="newContract.type === 'Trim'">
+              <template v-if="newContract.crew_category_id || newContract.type">
                 <input
                   type="number"
                   min="0"
@@ -410,7 +400,7 @@
                   :id="'detail_qty' + row.index"
                   class="jr-contract-form__opt-input jr-contract-form__opt-qty"
                   :aria-label="`Quantity for ${row.detail.cdname || 'option'}`"
-                  v-model="row.detail.cdtrim_qty"
+                  v-model.number="row.detail.cdqty"
                   @focus="selectText"
                   @input="updateDetailAmount(row.index)"
                   :disabled="isReadOnly" />
@@ -426,39 +416,10 @@
                   type="number"
                   class="jr-contract-form__opt-input jr-contract-form__opt-amount"
                   :aria-label="`Amount for ${row.detail.cdname || 'option'}`"
-                  v-model.number="row.detail.cdtrim"
+                  v-model.number="row.detail.cdamount"
                   @input="updateTotalOptions"
                   @focus="selectText"
-                  :disabled="row.detail.cdtrim_qty <= 0.00 || isReadOnly" />
-              </template>
-              <template v-else-if="newContract.type === 'Rough'">
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  :id="'detail_qty' + row.index"
-                  class="jr-contract-form__opt-input jr-contract-form__opt-qty"
-                  :aria-label="`Quantity for ${row.detail.cdname || 'option'}`"
-                  v-model="row.detail.cdrough_qty"
-                  @focus="selectText"
-                  @input="updateDetailAmount(row.index)"
-                  :disabled="isReadOnly" />
-                <input
-                  type="text"
-                  class="jr-contract-form__opt-input jr-contract-form__opt-name"
-                  :aria-label="`Option name ${row.detail.cdname || row.index + 1}`"
-                  v-model="row.detail.cdname"
-                  :placeholder="row.detail.cdname"
-                  :disabled="isReadOnly"
-                  tabindex="-1" />
-                <input
-                  type="number"
-                  class="jr-contract-form__opt-input jr-contract-form__opt-amount"
-                  :aria-label="`Amount for ${row.detail.cdname || 'option'}`"
-                  v-model.number="row.detail.cdrough"
-                  @input="updateTotalOptions"
-                  @focus="selectText"
-                  :disabled="row.detail.cdrough_qty <= 0.00 || isReadOnly" />
+                  :disabled="!(row.detail.cdqty > 0) || isReadOnly" />
               </template>
             </div>
           </div>
@@ -567,7 +528,9 @@ export default {
               created_by: null,
               date_created: '',
               last_updated: '',
-              type: 'Rough',
+              type: '',
+              crew_category_id: null,
+              counterparty_kind: 'builder',
               doc_type: 'Contract',
               work_account: null,
               house_model: '',
@@ -598,11 +561,8 @@ export default {
           houseModelFormNonce: 0,
           isBid: false, // Por defecto, el checkbox no está marcado, lo que significa "Contract"
           event: null,
-          // Backend Contract.type choices are Rough|Trim strings only (not Category FK).
-          jobTypeOptions: [
-              { label: 'Rough', value: 'Rough' },
-              { label: 'Trim', value: 'Trim' },
-          ],
+          // Crew categories: { label: name, value: id }
+          jobTypeOptions: [],
           validationErrors: {},
           _syncingFromWorkAccount: false,
           /** From public.tenants_tenant.client_type via /api/auth/me/ */
@@ -615,49 +575,33 @@ export default {
           return this.tenantClientType === 'electric';
       },
       filteredContractDetails() {
-          if (!this.newContract.type) return [];
-
-          return this.newContract.contract_details.filter(detail => {
-              if (this.newContract.type === "Trim") {
-                  return detail.cdtrim > 0 || detail.cdtrim_qty > 0;
-              } else if (this.newContract.type === "Rough") {
-                  return detail.cdrough > 0 || detail.cdrough_qty > 0;
-              }
-              return false;
+          if (!this.newContract.crew_category_id && !this.newContract.type) return [];
+          return this.newContract.contract_details.filter((detail) => {
+              return (parseFloat(detail.cdamount) || 0) > 0 || (parseFloat(detail.cdqty) || 0) > 0;
           });
       },
       visibleCreateOptionRows() {
-          if (!this.newContract.type || !Array.isArray(this.workPrices)) return [];
+          // Only options with a unit amount > 0 for the selected Job Type.
+          if (!this.newContract.crew_category_id || !Array.isArray(this.workPrices)) return [];
           return this.workPrices
               .map((price, index) => ({ price, index }))
               .filter(({ price }) => {
-                  if (this.newContract.type === 'Trim') {
-                      return (price.trim > 0 && price.isEditedTrim) || price.trim_qty >= 0;
-                  }
-                  if (this.newContract.type === 'Rough') {
-                      return (price.rough > 0 && price.isEditedRough) || price.rough_qty >= 0;
-                  }
-                  return false;
+                  const unit = parseFloat(price.unit_amount);
+                  if (Number.isFinite(unit) && unit > 0) return true;
+                  return this.unitAmountForWorkPrice(price) > 0;
               });
       },
       createOptionColumns() {
           return this.splitOptionColumns(this.visibleCreateOptionRows);
       },
       visibleEditOptionRows() {
-          if (!this.newContract.type || !Array.isArray(this.newContract.contract_details)) {
+          if ((!this.newContract.crew_category_id && !this.newContract.type)
+              || !Array.isArray(this.newContract.contract_details)) {
               return [];
           }
           return this.newContract.contract_details
               .map((detail, index) => ({ detail, index }))
-              .filter(({ detail }) => {
-                  if (this.newContract.type === 'Trim') {
-                      return detail.isEditedTrim && !detail.isEditedRough;
-                  }
-                  if (this.newContract.type === 'Rough') {
-                      return detail.isEditedRough && !detail.isEditedTrim;
-                  }
-                  return false;
-              });
+              .filter(({ detail }) => detail.isEdited !== false);
       },
       editOptionColumns() {
           return this.splitOptionColumns(this.visibleEditOptionRows);
@@ -853,6 +797,10 @@ export default {
               this.isBid = value;
           }
           this.newContract.doc_type = this.isBid ? 'Bid' : 'Contract';
+          // Bid marks a Builder commercial document (revenue source for Budget Templates).
+          if (this.isBid) {
+              this.newContract.counterparty_kind = 'builder';
+          }
       },
 
       async prefillFromEvent() {
@@ -1235,9 +1183,31 @@ export default {
           }
       },
 
+      syncTypeFromCrewCategory() {
+          const id = this.newContract.crew_category_id;
+          const opt = this.jobTypeOptions.find(
+              (o) => o.value === id || String(o.value) === String(id),
+          );
+          this.newContract.type = opt ? opt.label : '';
+      },
       onJobTypeChange() {
+          this.syncTypeFromCrewCategory();
+          if (this.validationErrors.type) {
+              delete this.validationErrors.type;
+          }
+          // Refresh options for the new Job Type: reset qtys and rebind unit amounts.
+          this.resetWorkPriceQtysForCategory();
+          this.applyCategoryAmountsToWorkPrices();
           this.calculatePrice();
           this.updateTotalOptions();
+      },
+      resetWorkPriceQtysForCategory() {
+          if (!Array.isArray(this.workPrices)) return;
+          this.workPrices.forEach((price) => {
+              price.qty = 0;
+              price.amount = 0;
+              price.isEdited = false;
+          });
       },
       onLotInput(value) {
           const raw = value == null ? '' : String(value);
@@ -1248,32 +1218,25 @@ export default {
           }
       },
       async loadJobTypeOptions() {
-          // Contract.type is CharField choices Rough|Trim only — load matching category names for the select, submit name not id.
-          const fallback = [
-              { label: 'Rough', value: 'Rough' },
-              { label: 'Trim', value: 'Trim' },
-          ];
+          // Job Type options from crewsapp.Category; value = category id for crew_category_id.
           try {
-              const catRes = await axios.get('/api/categories/');
+              const catRes = await axios.get('/api/categories/', {
+                  params: { ordering: 'name', page_size: 500 },
+              });
               const cats = catRes.data.results ?? catRes.data;
               const list = Array.isArray(cats) ? cats : [];
-              const matched = list
-                  .filter((c) => {
-                      const name = (c.name || '').trim().toLowerCase();
-                      return name === 'rough' || name === 'trim';
-                  })
-                  .map((c) => {
-                      const name = (c.name || '').trim();
-                      const canonical = name.toLowerCase() === 'rough' ? 'Rough' : 'Trim';
-                      return { label: canonical, value: canonical };
-                  });
-              // Deduplicate Rough/Trim
-              const byValue = new Map();
-              matched.forEach((o) => byValue.set(o.value, o));
-              this.jobTypeOptions = byValue.size ? Array.from(byValue.values()) : fallback;
+              const byId = new Map();
+              list.forEach((c) => {
+                  if (c == null || c.id == null) return;
+                  const name = (c.name || '').trim();
+                  if (!name) return;
+                  byId.set(c.id, { label: name, value: c.id });
+              });
+              this.jobTypeOptions = Array.from(byId.values());
+              this.syncTypeFromCrewCategory();
           } catch (e) {
               console.error('Error loading categories for Job Type:', e);
-              this.jobTypeOptions = fallback;
+              this.jobTypeOptions = [];
           }
       },
 
@@ -1288,145 +1251,108 @@ export default {
           return Math.ceil(num); // Siempre redondea hacia arriba
       },
 
-      // Initialize prices for workPrices and contract_details
-      // Inicializar precios para workPrices y contract_details
-      initializePrices() {
-          // Inicialización para workPrices (sin cambios)
+      unitAmountForWorkPrice(price) {
+          const catId = this.newContract.crew_category_id;
+          if (!catId || !price) return 0;
+          const map = price.amount_by_category || {};
+          const raw = map[String(catId)] ?? map[catId];
+          const n = parseFloat(raw);
+          return Number.isFinite(n) ? n : 0;
+      },
+      applyCategoryAmountsToWorkPrices() {
+          if (!Array.isArray(this.workPrices)) return;
           this.workPrices.forEach((price, index) => {
-              const trimPrice = parseFloat(price.trim);
-              const roughPrice = parseFloat(price.rough);
-
-              // Verificar si trim y rough son números válidos
-              if (!isNaN(trimPrice) && !isNaN(roughPrice)) {
-                  this.initialPrices[`work_${index}_trim`] = trimPrice;
-                  this.initialPrices[`work_${index}_rough`] = roughPrice;
-              } else {
-                  console.error('Precio trim o rough no válido para workPrice:', trimPrice, roughPrice);
-              }
+              const unit = this.unitAmountForWorkPrice(price);
+              price.unit_amount = unit;
+              this.initialPrices[`work_${index}`] = unit;
+              const qty = parseFloat(price.qty) || 0;
+              // Like legacy Rough/Trim: show category unit amount until qty ≥ 1 (then line total).
+              price.amount = qty >= 1
+                  ? Number((unit * qty).toFixed(2))
+                  : Number(Number(unit).toFixed(2));
           });
+      },
+      // Initialize unit prices for workPrices and contract_details
+      initializePrices() {
+          this.applyCategoryAmountsToWorkPrices();
 
-          // Inicialización para contract_details
           this.newContract.contract_details.forEach((detail, index) => {
-              const detailTrimPrice = parseFloat(detail.cdtrim) || 0;
-              const detailRoughPrice = parseFloat(detail.cdrough) || 0;
-              const trimQty = parseFloat(detail.cdtrim_qty) || 1;  // Usar 1 si la cantidad es NaN o 0 para evitar división por cero
-              const roughQty = parseFloat(detail.cdrough_qty) || 1;  // Usar 1 si la cantidad es NaN o 0 para evitar división por cero
-
-              // Verificar si cdtrim y cdrough son números válidos
-              if (!isNaN(detailTrimPrice) && !isNaN(detailRoughPrice)) {
-                  // Calcular los precios unitarios
-                  const unitTrimPrice = detailTrimPrice / trimQty;
-                  const unitRoughPrice = detailRoughPrice / roughQty;
-
-                  this.initialPrices[`detail_${index}_cdtrim`] = unitTrimPrice;
-                  this.initialPrices[`detail_${index}_cdrough`] = unitRoughPrice;
-              } else {
-                  console.error('Precio cdtrim o cdrough no válido para contract_detail:', detailTrimPrice, detailRoughPrice);
-              }
+              const amount = parseFloat(detail.cdamount) || 0;
+              const qty = parseFloat(detail.cdqty) || 0;
+              const unit = qty > 0 ? amount / qty : amount;
+              this.initialPrices[`detail_${index}`] = Number.isFinite(unit) ? unit : 0;
+              detail.isEdited = amount > 0 || qty > 0;
           });
-
-          // Ver contenido de initialPrices
-          // console.log('Contenido de initialPrices:', this.initialPrices);
       },
 
-      // Update price based on quantity in workPrices
-      // Actualizar el precio según la cantidad en workPrices
+      // Update line amount from qty × unit amount (selected Job Type).
       updateAmount(index) {
-          // Ensure workPrices is initialized and index exists
           if (!this.workPrices || !this.workPrices[index]) {
               console.error(`workPrices[${index}] is undefined`);
               return;
           }
-          // Prevent negative numbers
-          if (this.workPrices[index].trim_qty < 0) {
-              this.workPrices[index].trim_qty = 0;
+          let qty = parseFloat(this.workPrices[index].qty) || 0;
+          if (qty < 0) {
+              qty = 0;
+              this.workPrices[index].qty = 0;
           }
-
-          const qty = this.newContract.type === 'Trim'
-              ? parseFloat(this.workPrices[index].trim_qty) || 0
-              : parseFloat(this.workPrices[index].rough_qty) || 0;
-          const trimOrRough = this.newContract.type === 'Trim' ? 'trim' : 'rough';
-          const initialPrice = this.initialPrices[`work_${index}_${trimOrRough}`];
-
-          // Verificar si initialPrice es un número válido
-          if (!isNaN(initialPrice) && !isNaN(qty) && qty > 0) {
-              // Calcular el nuevo precio basado en el precio inicial y la cantidad
-              const newPrice = initialPrice * qty;
-              this.workPrices[index][trimOrRough] = newPrice.toFixed(2);
-              //console.log(`Nuevo precio para work_${index}_${trimOrRough}: ${newPrice.toFixed(2)}`);
+          const initialPrice = this.initialPrices[`work_${index}`];
+          if (!isNaN(initialPrice) && qty >= 1) {
+              this.workPrices[index].amount = Number((initialPrice * qty).toFixed(2));
+          } else if (!isNaN(initialPrice)) {
+              // Restore category unit amount when qty cleared (legacy behavior).
+              this.workPrices[index].amount = Number(Number(initialPrice).toFixed(2));
           } else {
-              console.error(`Precio inicial no válido para work_${index}_${trimOrRough}`);
+              this.workPrices[index].amount = 0;
           }
+          this.updateTotalOptions();
       },
 
-      // Update total options based on workPrices or contract_details
-      // Actualizar las opciones totales en función de workPrices o contract_details
       updateDetailAmount(index) {
-          const trimOrRough = this.newContract.type === 'Trim' ? 'cdtrim' : 'cdrough';
-          const qtyKey = trimOrRough + '_qty';
-
-          let qty = parseFloat(this.newContract.contract_details[index][qtyKey]) || 0;
+          let qty = parseFloat(this.newContract.contract_details[index].cdqty) || 0;
           if (qty < 0) {
-              this.newContract.contract_details[index][qtyKey] = 0;
+              this.newContract.contract_details[index].cdqty = 0;
               qty = 0;
           }
-
-          const initialPrice = this.initialPrices[`detail_${index}_${trimOrRough}`];
+          const initialPrice = this.initialPrices[`detail_${index}`];
           if (!isNaN(initialPrice)) {
-              this.newContract.contract_details[index][trimOrRough] = qty >= 1 ? initialPrice * qty : 0;
+              // Edit: qty ≥ 1 → line total; qty 0 → show unit amount for the Job Type.
+              this.newContract.contract_details[index].cdamount =
+                  qty >= 1
+                      ? Number((initialPrice * qty).toFixed(2))
+                      : Number(Number(initialPrice).toFixed(2));
           } else {
-              this.newContract.contract_details[index][trimOrRough] = 0;
+              this.newContract.contract_details[index].cdamount = 0;
           }
+          this.updateTotalOptions();
       },
 
-      // Update total options based on workPrices or contract_details
-      // Actualizar las opciones totales en función de workPrices o contract_details
       updateTotalOptions() {
-          const trimOrRough = this.newContract.type === 'Trim' ? 'trim' : 'rough';
           let totalOptions = 0;
 
           if (this.$route.path === '/contract-form') {
               totalOptions = this.workPrices.reduce((sum, price) => {
-                  const value = parseFloat(price[trimOrRough]) || 0;
-                  const qty = parseFloat(price[trimOrRough + '_qty']) || 0;
-
-                  if (this.newContract.type === 'Trim') {
-                      if (!price.isEditedTrim && (value >= 0 || qty > 0)) {
-                          price.isEditedTrim = true;
-                      }
-                      price.isEditedRough = false;
-                  }
-
-                  if (this.newContract.type === 'Rough') {
-                      if (!price.isEditedRough && (value >= 0 || qty > 0)) {
-                          price.isEditedRough = true;
-                      }
-                      price.isEditedTrim = false;
-                  }
-                  // console.log("prices :", JSON.stringify(price, ["id", "name", "trim", "rough", "unit_price", "isEditedTrim", "isEditedRough"], 2));
-                  // console.log("qty: ", qty);
+                  const value = parseFloat(price.amount) || 0;
+                  const qty = parseFloat(price.qty) || 0;
+                  price.isEdited = qty >= 1;
                   return qty >= 1 ? sum + value : sum;
               }, 0);
           } else {
               totalOptions = this.filteredContractDetails.reduce((sum, detail) => {
-                  const value = parseFloat(detail['cd' + trimOrRough]) || 0;
-                  const qty = parseFloat(detail['cd' + trimOrRough + '_qty']) || 0;
-
-                  detail.isEditedTrim = this.newContract.type === 'Trim' && (value > 0 || qty > 0);
-                  detail.isEditedRough = this.newContract.type === 'Rough' && (value > 0 || qty > 0);
-                  // console.log(`Type: ${this.newContract.type}, name: ${detail.cdname}, Trim: ${detail.cdtrim}, Rough: ${detail.cdrough},isEditedTrim: ${detail.isEditedTrim}, isEditedRough: ${detail.isEditedRough}`);
-                  // console.log("qty: ", qty);
-
+                  const value = parseFloat(detail.cdamount) || 0;
+                  const qty = parseFloat(detail.cdqty) || 0;
+                  detail.isEdited = qty >= 1 || value > 0;
                   return qty >= 1 ? sum + value : sum;
               }, 0);
           }
 
           this.newContract.total_options = totalOptions.toFixed(2) || 0;
+          this.calculateTotal();
       },
 
       validateQuantity(index) {
-          if (this.price[index].trim_qty < 0) {
-              this.price[index].trim_qty = 0;
+          if (this.workPrices?.[index]?.qty < 0) {
+              this.workPrices[index].qty = 0;
           }
       },
 
@@ -1455,20 +1381,34 @@ export default {
               // Si no hay builder cargado y estamos editando, usa el precio existente
               if (idToUpdate) {
                   console.warn('Builder not found, using existing job_price from database.');
+                  this.calculateTotal();
                   return;
               }
               this.newContract.job_price = 0;
+              this.calculateTotal();
               return;
           }
 
 
-          if (this.newContract.type === 'Trim') {
-              jobPrice = builder.trim_amount * sqft;
-          } else if (this.newContract.type === 'Rough') {
-              jobPrice = builder.rough_amount * sqft;
+          // Job Price = Builder SqFt rate for selected Job Type × sqft.
+          const catId = this.newContract.crew_category_id;
+          const map = builder.amount_by_category || {};
+          const raw = catId != null ? (map[String(catId)] ?? map[catId]) : null;
+          let rate = parseFloat(raw);
+          if (!Number.isFinite(rate)) {
+              // Legacy fallback while lists cache old payloads without amounts.
+              if (this.newContract.type === 'Trim') {
+                  rate = parseFloat(builder.trim_amount) || 0;
+              } else if (this.newContract.type === 'Rough') {
+                  rate = parseFloat(builder.rough_amount) || 0;
+              } else {
+                  rate = 0;
+              }
           }
+          jobPrice = rate * sqft;
 
           this.newContract.job_price = jobPrice.toFixed(2);
+          this.calculateTotal();
 
           if (sqft >= 3000 && !idToUpdate) {
               this.sqftConfirmMessage =
@@ -1531,7 +1471,12 @@ export default {
                           created_by: editData.created_by,
                           date_created: editData.date_created,
                           last_updated: editData.last_updated,
-                          type: editData.type,
+                          type: editData.type || '',
+                          crew_category_id:
+                              editData.crew_category_id
+                              || editData.crew_category
+                              || null,
+                          counterparty_kind: editData.counterparty_kind || 'builder',
                           doc_type: editData.doc_type,
                           work_account: editData.work_account || null,
                           builder: editData.builder.id,
@@ -1552,18 +1497,17 @@ export default {
                           contract_details: editData.contract_details.map(detail => ({
                               id: detail.id,
                               cdname: detail.cdname,
-                              cdtrim: detail.cdtrim,
-                              cdtrim_qty: detail.cdtrim_qty,
-                              cdrough: detail.cdrough,
-                              cdrough_qty: detail.cdrough_qty,
+                              cdqty: detail.cdqty,
+                              cdamount: detail.cdamount,
                               cdunit_price: detail.cdunit_price,
                               cdwork_price: detail.cdwork_price,
-                              isEditedTrim: detail.isEditedTrim !== undefined ? detail.isEditedTrim : false,  // OAHP: Se agrega para evitar que se oculten detalles con 0 al inicio
-                              isEditedRough: detail.isEditedRough !== undefined ? detail.isEditedRough : false  // OAHP: Se agrega para evitar que se oculten detalles con 0 al inicio
+                              isEdited: (parseFloat(detail.cdamount) || 0) > 0
+                                  || (parseFloat(detail.cdqty) || 0) > 0,
                           }))
                       };
                       // Sincroniza el checkbox con doc_type:
                       this.isBid = (this.newContract.doc_type === 'Bid')
+                      this.syncTypeFromCrewCategory();
                       // Fetch builders and ensure jobs are loaded after setting the builder
                       return this.fetchBuilders();
                   })
@@ -1596,12 +1540,17 @@ export default {
           }
           return axios.get(`/api/workprice/?builder=${builderId}`)
               .then(response => {
-                  this.workPrices = response.data.map(price => ({
+                  const list = Array.isArray(response.data)
+                      ? response.data
+                      : (response.data?.results || []);
+                  this.workPrices = list.map((price) => ({
                       ...price,
-                      isEditedTrim: false,  // Properly initializing flags for each price
-                      isEditedRough: false
+                      qty: 0,
+                      amount: 0,
+                      unit_amount: 0,
+                      isEdited: false,
                   }));
-                  this.initializePrices();  // Call after setting initial values
+                  this.initializePrices();
                   return this.workPrices;
               })
               .catch(error => {
@@ -1792,6 +1741,7 @@ export default {
           this.newContract.builder_id = this.newContract.builder;
           this.newContract.house_model_id = this.newContract.house_model;
           this.newContract.job_id = this.newContract.job;
+          this.syncTypeFromCrewCategory();
           // Asociaciones nuevas
           if (this.newContract.work_account) {
               this.newContract.work_account_id = this.newContract.work_account
@@ -1809,44 +1759,29 @@ export default {
               // Añadir esta validación antes de enviar los datos
               this.newContract.contract_details = this.newContract.contract_details.map(detail => ({
                   ...detail,
-                  cdtrim: detail.cdtrim || "0.00",
-                  cdrough: detail.cdrough || "0.00",
-                  cdtrim_qty: detail.cdtrim_qty || "0.00",
-                  cdrough_qty: detail.cdrough_qty || "0.00"
+                  cdqty: detail.cdqty || "0.00",
+                  cdamount: detail.cdamount || "0.00",
               }));
           } else {
               const contractDetails = [];
-              this.workPrices.forEach((price, index) => {
-                  const name = price.name;
-                  let trim = price.trim;
-                  let rough = price.rough;
-                  let trim_qty = price.trim_qty;
-                  let rough_qty = price.rough_qty;
-                  const unitPrice = price.unit_price;
-                  let workPriceId = price.id;
-
-                  trim = parseFloat(trim) || 0;
-                  rough = parseFloat(rough) || 0;
-                  trim_qty = parseFloat(trim_qty) || 0;
-                  rough_qty = parseFloat(rough_qty) || 0;
-                  workPriceId = parseFloat(workPriceId);
-                  const details = {
-                      cdname: name,
-                      cdtrim: trim,
-                      cdrough: rough,
-                      cdunit_price: unitPrice,
-                      cdwork_price: workPriceId,
-                      cdtrim_qty: trim_qty,
-                      cdrough_qty: rough_qty,
-                  };
-                  contractDetails.push(details);
+              this.workPrices.forEach((price) => {
+                  const qty = parseFloat(price.qty) || 0;
+                  const amount = parseFloat(price.amount) || 0;
+                  // Only persist lines with qty; amount alone may be the catalog unit display.
+                  if (qty < 1) {
+                      return;
+                  }
+                  contractDetails.push({
+                      cdname: price.name,
+                      cdqty: qty,
+                      cdamount: amount,
+                      cdunit_price: price.unit_price,
+                      cdwork_price: price.id,
+                  });
               });
               this.newContract.contract_details = contractDetails;
           }
-          if (this.newContract.contract_details.length === 0) {
-              this.notifyError?.("Please enter at least one contract detail.");
-              return;
-          }
+          // Empty options are allowed (job/travel-only contracts).
           this.loading = true;
           this.validateLot()
               .then(() => {
@@ -1922,7 +1857,9 @@ export default {
               house_model: '',
               builder: '',
               job: '',
-              type: 'Rough',
+              type: '',
+              crew_category_id: null,
+              counterparty_kind: 'builder',
               lot: null,
               sqft: null,
               address: '',
@@ -1952,7 +1889,7 @@ export default {
           this.normalizeTravelPrice();
 
           const requiredFields = {
-              type: "Job Type is required",
+              crew_category_id: "Job Type is required",
               builder: "Builder is required",
               job: "Community (Job) is required",
               house_model: "House Model is required",
@@ -1986,7 +1923,9 @@ export default {
               let value = this.newContract[field];
 
               if (value === null || value === undefined || value === "") {
-                  this.validationErrors[field] = requiredFields[field];
+                  // Keep Job Type error on `type` so JRField :error="validationErrors.type" works.
+                  const errorKey = field === 'crew_category_id' ? 'type' : field;
+                  this.validationErrors[errorKey] = requiredFields[field];
                   isValid = false;
                   return;
               }
@@ -2250,6 +2189,14 @@ export default {
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--color-jr-text);
+}
+
+.jr-contract-form__options-empty {
+  margin: 0;
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-jr-muted);
 }
 
 .jr-contract-form__options-split {
