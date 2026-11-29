@@ -51,6 +51,27 @@ class SignedMediaUrlTests(TenantTestCase):
         url = build_signed_media_url(None, 'event_images/work_account_1/old.png')
         self.assertTrue(url.startswith('/media/s/'))
 
+    def test_signed_media_url_defaults_to_relative_path(self):
+        """SPA <img> must use same-origin /media (Vite proxy keeps :8080)."""
+        from django.test import RequestFactory
+
+        request = RequestFactory().get(
+            '/api/',
+            HTTP_HOST='tenant.example.test',
+        )
+        url = build_signed_media_url(
+            request,
+            'event_images/work_account_1/old.png',
+        )
+        self.assertTrue(url.startswith('/media/s/'), msg=url)
+        self.assertFalse(url.startswith('http'), msg=url)
+        absolute = build_signed_media_url(
+            request,
+            'event_images/work_account_1/old.png',
+            absolute=True,
+        )
+        self.assertTrue(absolute.startswith('http'), msg=absolute)
+
     def _attach_logo(self) -> Tenant:
         public = get_public_schema_name()
         with schema_context(public):
