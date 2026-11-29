@@ -23,7 +23,8 @@ from django.views.decorators.http import require_GET
 logger = logging.getLogger(__name__)
 
 _SALT = 'jr-media-v1'
-_MAX_AGE_SECONDS = int(getattr(settings, 'SIGNED_MEDIA_MAX_AGE', 300))
+# 1h: list thumbs stay valid through a typical SPA session. Override via settings.
+_MAX_AGE_SECONDS = int(getattr(settings, 'SIGNED_MEDIA_MAX_AGE', 3600))
 
 ALLOWED_IMAGE_EXTENSIONS = frozenset({
     '.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp', '.tif', '.tiff',
@@ -109,8 +110,15 @@ def build_signed_media_url(
     file_field_or_name,
     *,
     schema_name: Optional[str] = None,
+    absolute: bool = False,
 ) -> Optional[str]:
-    """URL absoluta firmada para <img>/fetch sin Bearer."""
+    """URL firmada para <img>/fetch sin Bearer.
+
+    Por defecto relativa (`/media/s/...`): el SPA (Vite :8080) sirve /media por
+    same-origin proxy. `request.build_absolute_uri()` suele omitir el puerto
+    porque el proxy recorta Host → el navegador pide :80 y la imagen falla.
+    Usar absolute=True solo para correos/PDF u orígenes externos.
+    """
     rel = media_relative_name(file_field_or_name)
     if not rel:
         return None
@@ -119,7 +127,7 @@ def build_signed_media_url(
     except ValueError:
         return None
     path = f'/media/s/{token}/'
-    if request is not None:
+    if absolute and request is not None:
         return request.build_absolute_uri(path)
     return path
 

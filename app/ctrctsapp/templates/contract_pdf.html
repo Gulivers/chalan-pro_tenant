@@ -249,19 +249,11 @@
                 </thead>
                 <tbody>
                 {% for detail in left_details %}
-                    {% if contract.type == "Trim" and detail.cdtrim > 0 %}
-                        <tr>
-                            <td class="col-qty">{{ detail.cdtrim_qty }}</td>
-                            <td class="col-name">{{ detail.cdname }}</td>
-                            <td class="col-amt">$ {{ detail.cdtrim }}</td>
-                        </tr>
-                    {% elif contract.type == "Rough" and detail.cdrough > 0 %}
-                        <tr>
-                            <td class="col-qty">{{ detail.cdrough_qty }}</td>
-                            <td class="col-name">{{ detail.cdname }}</td>
-                            <td class="col-amt">$ {{ detail.cdrough }}</td>
-                        </tr>
-                    {% endif %}
+                    <tr>
+                        <td class="col-qty">{{ detail.cdqty }}</td>
+                        <td class="col-name">{{ detail.cdname }}</td>
+                        <td class="col-amt">$ {{ detail.cdamount }}</td>
+                    </tr>
                 {% endfor %}
                 </tbody>
             </table>
@@ -277,19 +269,11 @@
                 </thead>
                 <tbody>
                 {% for detail in right_details %}
-                    {% if contract.type == "Trim" and detail.cdtrim > 0 %}
-                        <tr>
-                            <td class="col-qty">{{ detail.cdtrim_qty }}</td>
-                            <td class="col-name">{{ detail.cdname }}</td>
-                            <td class="col-amt">$ {{ detail.cdtrim }}</td>
-                        </tr>
-                    {% elif contract.type == "Rough" and detail.cdrough > 0 %}
-                        <tr>
-                            <td class="col-qty">{{ detail.cdrough_qty }}</td>
-                            <td class="col-name">{{ detail.cdname }}</td>
-                            <td class="col-amt">$ {{ detail.cdrough }}</td>
-                        </tr>
-                    {% endif %}
+                    <tr>
+                        <td class="col-qty">{{ detail.cdqty }}</td>
+                        <td class="col-name">{{ detail.cdname }}</td>
+                        <td class="col-amt">$ {{ detail.cdamount }}</td>
+                    </tr>
                 {% endfor %}
                 </tbody>
             </table>

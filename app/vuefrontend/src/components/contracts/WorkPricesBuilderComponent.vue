@@ -23,7 +23,7 @@
         </JRField>
       </div>
       <p v-if="buildersLoading" class="jr-wp-builder__status" role="status">
-        {{ $t('workPrices.loadingBuilders') }}
+        {{ $t("workPrices.loadingBuilders") }}
       </p>
     </JRSection>
 
@@ -35,27 +35,48 @@
         role="alert">
         {{ selectionError }}
       </p>
-      <div class="jr-wp-builder__toolbar">
-        <div class="jr-wp-builder__search">
-          <label class="jr-sr-only" for="wp-builder-filter">
-            {{ $t('workPrices.filterPrices') }}
-          </label>
-          <JRInput
-            inputId="wp-builder-filter"
-            v-model="nameFilter"
-            type="search"
-            :placeholder="$t('workPrices.filterPricesPlaceholder')"
-            autocomplete="off"
-            :disabled="loading" />
-        </div>
-        <div class="jr-wp-builder__bulk">
+
+      <JRToolbar>
+        <template #start>
+          <div class="jr-wp-builder__search">
+            <label class="jr-sr-only" for="wp-builder-filter">
+              {{ $t("workPrices.filterPrices") }}
+            </label>
+            <JRInput
+              inputId="wp-builder-filter"
+              v-model="nameFilter"
+              type="search"
+              :placeholder="$t('workPrices.filterPricesPlaceholder')"
+              autocomplete="off"
+              :spellcheck="false"
+              enterkeyhint="search"
+              :disabled="loading" />
+          </div>
+        </template>
+
+        <template #stats>
+          <div class="jr-wp-builder__summary" aria-live="polite">
+            <JRBadge
+              :value="
+                $t('common.badgeTotal', { count: filteredWorkPrices.length })
+              "
+              severity="secondary" />
+            <JRBadge
+              :value="
+                $t('workPrices.badgeSelected', { count: selectedIds.length })
+              "
+              :severity="selectedIds.length ? 'info' : 'secondary'" />
+          </div>
+        </template>
+
+        <template #actions>
           <JRButton
             type="button"
             variant="ghost"
             size="sm"
             :disabled="loading || !filteredWorkPrices.length"
             @click="selectAll">
-            {{ $t('workPrices.selectAll') }}
+            {{ $t("workPrices.selectAll") }}
           </JRButton>
           <JRButton
             type="button"
@@ -63,34 +84,36 @@
             size="sm"
             :disabled="loading || !selectedIds.length"
             @click="clearAll">
-            {{ $t('workPrices.clear') }}
+            {{ $t("workPrices.clear") }}
           </JRButton>
-        </div>
-      </div>
+        </template>
+      </JRToolbar>
 
       <p v-if="loading" class="jr-wp-builder__status" role="status">
-        {{ $t('workPrices.loadingPrices') }}
+        {{ $t("workPrices.loadingPrices") }}
       </p>
 
       <div
         v-else-if="filteredWorkPrices.length"
-        class="jr-assign-grid"
-        :class="{ 'jr-assign-grid--invalid': !!selectionError }"
+        class="jr-wp-builder__prices"
+        :class="{ 'jr-wp-builder__prices--invalid': !!selectionError }"
         role="group"
         :aria-label="$t('workPrices.ariaPieceWorkPrices')"
-        :aria-describedby="selectionError ? 'wp-prices-selection-error' : undefined">
+        :aria-describedby="
+          selectionError ? 'wp-prices-selection-error' : undefined
+        ">
         <div
           v-for="wp in filteredWorkPrices"
           :key="wp.id"
-          class="jr-assign-grid__card">
+          class="jr-wp-builder__price">
           <JRCheckbox
             :inputId="`wp-price-${wp.id}`"
             :modelValue="isSelected(wp.id)"
             @update:modelValue="(checked) => togglePrice(wp.id, checked)">
-            <span class="jr-assign-grid__text">
-              <span class="jr-assign-grid__name">{{ wp.name }}</span>
-              <span class="jr-assign-grid__meta">
-                Trim {{ formatMoney(wp.trim) }} · Rough {{ formatMoney(wp.rough) }}
+            <span class="jr-wp-builder__price-text">
+              <span class="jr-wp-builder__name">{{ wp.name }}</span>
+              <span class="jr-wp-builder__meta">
+                {{ amountsSummary(wp) }}
                 <template v-if="wp.unit_price"> · {{ wp.unit_price }}</template>
               </span>
             </span>
@@ -137,6 +160,8 @@ import {
   JRButton,
   JRCheckbox,
   JREmptyState,
+  JRToolbar,
+  JRBadge,
 } from "@ui";
 
 export default {
@@ -151,6 +176,8 @@ export default {
     JRButton,
     JRCheckbox,
     JREmptyState,
+    JRToolbar,
+    JRBadge,
   },
   data() {
     return {
@@ -193,6 +220,16 @@ export default {
     this.fetchBuilders();
   },
   methods: {
+    amountsSummary(item) {
+      const amounts = Array.isArray(item?.amounts) ? item.amounts : [];
+      const parts = amounts
+        .filter((a) => Number(a.amount) > 0)
+        .map(
+          (a) =>
+            `${a.category_name || a.category_id} ${this.formatMoney(a.amount)}`
+        );
+      return parts.length ? parts.join(" · ") : "—";
+    },
     formatMoney(value) {
       const n = Number(value);
       if (!Number.isFinite(n)) return "$0.00";
@@ -265,7 +302,9 @@ export default {
         const assigned = Array.isArray(assignedResponse.data)
           ? assignedResponse.data
           : assignedResponse.data?.results || [];
-        this.selectedIds = assigned.map((wp) => wp.id).filter((id) => id != null);
+        this.selectedIds = assigned
+          .map((wp) => wp.id)
+          .filter((id) => id != null);
       } catch (error) {
         this.errorMessage = this.$t("workPrices.loadPricesError");
         console.error("Error fetching work prices:", error);
@@ -323,24 +362,17 @@ export default {
   max-width: 28rem;
 }
 
-.jr-wp-builder__toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
 .jr-wp-builder__search {
   flex: 1 1 14rem;
   min-width: 0;
   max-width: 24rem;
 }
 
-.jr-wp-builder__bulk {
+.jr-wp-builder__summary {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
+  align-items: center;
 }
 
 .jr-wp-builder__status {
@@ -355,7 +387,7 @@ export default {
   color: var(--color-jr-danger-text);
 }
 
-.jr-assign-grid {
+.jr-wp-builder__prices {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem 1rem;
@@ -367,34 +399,33 @@ export default {
   background: var(--color-jr-surface);
 }
 
-.jr-assign-grid--invalid {
+.jr-wp-builder__prices--invalid {
   border-color: var(--color-jr-danger);
 }
 
 @media (min-width: 640px) {
-  .jr-assign-grid {
+  .jr-wp-builder__prices {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 900px) {
-  .jr-assign-grid {
+  .jr-wp-builder__prices {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1200px) {
-  .jr-assign-grid {
+  .jr-wp-builder__prices {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-.jr-assign-grid__card {
+.jr-wp-builder__price {
   min-width: 0;
 }
 
-/* Unlayered scoped rules beat Bootstrap `label { display }` over DS @layer. */
-.jr-assign-grid :deep(.jr-checkbox) {
+.jr-wp-builder__prices :deep(.jr-checkbox) {
   display: inline-flex;
   align-items: flex-start;
   column-gap: 0.85rem;
@@ -403,23 +434,23 @@ export default {
   text-align: left;
 }
 
-.jr-assign-grid :deep(.jr-checkbox .p-checkbox) {
+.jr-wp-builder__prices :deep(.jr-checkbox .p-checkbox) {
   flex: 0 0 auto;
   margin-top: 0.15rem;
 }
 
-.jr-assign-grid :deep(.jr-checkbox__label) {
+.jr-wp-builder__prices :deep(.jr-checkbox__label) {
   margin-inline-start: 0.15rem;
 }
 
-.jr-assign-grid__text {
+.jr-wp-builder__price-text {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   min-width: 0;
 }
 
-.jr-assign-grid__name {
+.jr-wp-builder__name {
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-jr-text);
@@ -427,7 +458,7 @@ export default {
   line-height: 1.3;
 }
 
-.jr-assign-grid__meta {
+.jr-wp-builder__meta {
   font-size: 0.75rem;
   color: var(--color-jr-muted);
   font-variant-numeric: tabular-nums;
@@ -442,7 +473,7 @@ export default {
   bottom: 0;
   z-index: 2;
   padding: 0.75rem 0 0.25rem;
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
   background: var(--color-jr-page);
   border-top: 1px solid var(--color-jr-border);
 }

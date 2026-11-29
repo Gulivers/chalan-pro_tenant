@@ -68,16 +68,16 @@ def monthly_summary(request): # BarChart.vue component
         Contract.objects
         .filter(doc_type="Contract", date_created__gte=twelve_months_ago) # solo contratos de los últimos 12 meses
         .annotate(month=TruncMonth('date_created'))  # Agrupar por mes
-        .values('month', 'type')  # Seleccionar mes y tipo de trabajo
+        .values('month', 'crew_category__name')  # Agrupar por categoría de crew
         .annotate(total_contracts=Count('id'))  # Contar contratos por grupo
-        .order_by('month', 'type')  # Ordenar por mes y tipo
+        .order_by('month', 'crew_category__name')
     )
 
     # Formatear los datos para devolver en JSON
     result = [
         {
             'month': entry['month'].strftime('%Y-%m'),  # Formato 'YYYY-MM'
-            'job_type': entry['type'],  # Tipo de trabajo (trim o rough)
+            'job_type': entry['crew_category__name'],
             'total_contracts': entry['total_contracts']  # Total de contratos en ese mes/tipo
         }
         for entry in summary
@@ -100,8 +100,8 @@ def weekly_summary_list(request): # WeeklySummaryListComponent.vue component
     contracts = Contract.objects.filter(
         date_created__gte=start_date, doc_type="Contract"
     ).annotate(week=TruncWeek('date_created')).values(
-        'week', 'job__name', 'type'
-    ).annotate(total_contracts=Count('id')).order_by('week', 'job__name', 'type')
+        'week', 'job__name', 'crew_category__name'
+    ).annotate(total_contracts=Count('id')).order_by('week', 'job__name', 'crew_category__name')
 
     result = []
     for contract in contracts:
@@ -128,16 +128,16 @@ def weekly_summary(request): # AreaChart.vue component
         Contract.objects
         .filter(doc_type="Contract", date_created__gte=six_months_ago)
         .annotate(week=TruncWeek('date_created'))
-        .values('week', 'type')
+        .values('week', 'crew_category__name')
         .annotate(total=Sum('total'), total_contracts=Count('id'))
-        .order_by('week', 'type')
+        .order_by('week', 'crew_category__name')
     )
 
     # Formatear las fechas de la semana
     formatted_data = [
         {
             "week": entry["week"].strftime('%m-%d-%Y'),  # Formatear la fecha
-            "type": entry["type"],
+            "type": entry["crew_category__name"],
             "total": entry["total"],
             "total_contracts": entry["total_contracts"],
         }
@@ -162,7 +162,10 @@ class ContractViewSet(viewsets.ModelViewSet):
         """
         qs = (
             Contract.objects.all()
-            .select_related("builder", "job", "house_model", "work_account", "schedule")
+            .select_related(
+                "builder", "job", "house_model", "work_account", "schedule",
+                "crew_category", "crew",
+            )
         )
 
         work_account_id = self.request.query_params.get("work_account")
@@ -172,6 +175,26 @@ class ContractViewSet(viewsets.ModelViewSet):
         schedule_id = self.request.query_params.get("schedule")
         if schedule_id:
             qs = qs.filter(schedule_id=schedule_id)
+
+        counterparty_kind = self.request.query_params.get("counterparty_kind")
+        if counterparty_kind:
+            qs = qs.filter(counterparty_kind=counterparty_kind)
+
+        crew_category = self.request.query_params.get("crew_category")
+        if crew_category:
+            qs = qs.filter(crew_category_id=crew_category)
+
+        doc_type = self.request.query_params.get("doc_type")
+        if doc_type:
+            qs = qs.filter(doc_type=doc_type)
+
+        builder = self.request.query_params.get("builder")
+        if builder:
+            qs = qs.filter(builder_id=builder)
+
+        house_model = self.request.query_params.get("house_model")
+        if house_model:
+            qs = qs.filter(house_model_id=house_model)
 
         return qs
 
@@ -249,15 +272,15 @@ class ContractViewSet(viewsets.ModelViewSet):
                 'id': contract.id,
             })
 
-        # Validar por lote
+        # Validar por lote (type_ is legacy category name)
         if lot:
             if job_id == 'S/L':
                 match = Contract.objects.filter(
-                    lot=lot, type=type_, address=address
+                    lot=lot, crew_category__name=type_, address=address
                 ).order_by('id').first()
             else:
                 match = Contract.objects.filter(
-                    lot=lot, type=type_, job_id=job_id
+                    lot=lot, crew_category__name=type_, job_id=job_id
                 ).order_by('id').first()
             if match:
                 return duplicate_payload(match)
@@ -265,7 +288,7 @@ class ContractViewSet(viewsets.ModelViewSet):
         # Validar por dirección cuando no hay lote (Spot Lot)
         if address and (not lot or lot == ''):
             match = Contract.objects.filter(
-                address=address, type=type_
+                address=address, crew_category__name=type_
             ).order_by('id').first()
             if match:
                 return duplicate_payload(match)
@@ -385,14 +408,26 @@ class ContractViewSet(viewsets.ModelViewSet):
                     )
                     qs = qs.filter(q)
 
-            # Ordering seguro
+            # Ordering seguro (whitelist; type → crew_category__name — type is a property)
             safe_order_fields = {
                 'id': 'id',
                 '-id': '-id',
+                'doc_type': 'doc_type',
+                '-doc_type': '-doc_type',
+                'type': 'crew_category__name',
+                '-type': '-crew_category__name',
                 'date_created': 'date_created',
                 '-date_created': '-date_created',
+                'lot': 'lot',
+                '-lot': '-lot',
+                'address': 'address',
+                '-address': '-address',
+                'sqft': 'sqft',
+                '-sqft': '-sqft',
                 'total': 'total',
                 '-total': '-total',
+                'needs_reprint': 'needs_reprint',
+                '-needs_reprint': '-needs_reprint',
             }
             qs = qs.order_by(safe_order_fields.get(ordering, '-id'))
 
@@ -428,7 +463,7 @@ class ContractDetailsViewSet(viewsets.ModelViewSet):
 
 
 class WorkPriceViewSet(viewsets.ModelViewSet):
-    queryset = WorkPrice.objects.all()
+    queryset = WorkPrice.objects.all().prefetch_related('category_amounts__category')
     serializer_class = WorkPriceSerializer
     authentication_classes = [TenantJWTAuthentication]
     permission_classes = [IsAuthenticated, DjangoModelPermissions]
@@ -438,11 +473,11 @@ class WorkPriceViewSet(viewsets.ModelViewSet):
         builder_id = self.request.query_params.get('builder', None)
         if builder_id:
             queryset = queryset.filter(builders__id=builder_id)
-        return queryset
+        return queryset.distinct()
 
 
 class BuilderViewSet(viewsets.ModelViewSet):
-    queryset = Builder.objects.all()
+    queryset = Builder.objects.all().prefetch_related('category_amounts__category')
     serializer_class = BuilderSerializer
     authentication_classes = [TenantJWTAuthentication]
     permission_classes = [IsAuthenticated, DjangoModelPermissions]

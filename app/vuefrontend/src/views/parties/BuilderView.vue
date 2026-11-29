@@ -237,23 +237,12 @@
           </template>
         </Column>
         <Column
-          field="trim_amount"
-          :header="$t('parties.colTrimPrice')"
-          sortable
+          field="amounts"
+          :header="$t('parties.colSqftByJobType')"
           headerClass="jr-col-num"
           bodyClass="jr-col-num">
           <template #body="{ data }">
-            {{ formatAmount(data.trim_amount) }}
-          </template>
-        </Column>
-        <Column
-          field="rough_amount"
-          :header="$t('parties.colRoughPrice')"
-          sortable
-          headerClass="jr-col-num"
-          bodyClass="jr-col-num">
-          <template #body="{ data }">
-            {{ formatAmount(data.rough_amount) }}
+            {{ amountsSummary(data) }}
           </template>
         </Column>
         <Column field="is_active" :header="$t('parties.colStatus')" sortable>
@@ -491,6 +480,17 @@ export default {
       return value;
     };
 
+    const amountsSummary = (item) => {
+      const amounts = Array.isArray(item?.amounts) ? item.amounts : [];
+      const parts = amounts
+        .filter((a) => Number(a.amount) > 0)
+        .map(
+          (a) =>
+            `${a.category_name || a.category_id} ${formatAmount(a.amount)}`
+        );
+      return parts.length ? parts.join(" · ") : "—";
+    };
+
     const mobileMeta = (item) => {
       const parts = [item.city, categoryLabel(item)].filter(
         (p) => p && p !== "—"
@@ -669,6 +669,7 @@ export default {
       canView,
       categoryLabel,
       formatAmount,
+      amountsSummary,
       mobileMeta,
       getRowActions,
       refreshTable,
