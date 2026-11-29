@@ -95,89 +95,92 @@
               @uploader="onUpload($event, brand)" />
           </JREmptyState>
 
-          <Gallery
-            v-else
-            class="jr-brand-gallery"
-            :activeIndex="previewIndex"
-            :fullscreen="isPreviewing(brand)"
-            @update:activeIndex="previewIndex = $event"
-            @update:fullscreen="onPreviewFullscreen($event, brand)">
-            <ul class="jr-brand-images__grid">
-              <li
-                v-for="(image, index) in getImagesForBrand(brand.id)"
-                :key="image.id"
-                class="jr-brand-images__item">
-                <div class="jr-brand-images__frame">
-                  <button
-                    type="button"
-                    class="jr-brand-images__thumb"
-                    :aria-label="`View ${image.description || brand.name + ' photo'}`"
-                    @click="openPreview(brand, index)">
-                    <img
-                      :src="image.image_url"
-                      :alt="image.description || `${brand.name} photo`"
-                      class="jr-brand-images__img" />
-                  </button>
-                  <JRBadge
-                    v-if="image.is_primary"
-                    class="jr-brand-images__primary"
-                    value="Primary"
-                    severity="success" />
+          <ul v-else class="jr-brand-images__grid">
+            <li
+              v-for="(image, index) in getImagesForBrand(brand.id)"
+              :key="image.id"
+              class="jr-brand-images__item">
+              <div class="jr-brand-images__frame">
+                <button
+                  type="button"
+                  class="jr-brand-images__thumb"
+                  :aria-label="`View ${image.description || brand.name + ' photo'}`"
+                  @click="openPreview(brand, index)">
+                  <img
+                    :src="image.image_url"
+                    :alt="image.description || `${brand.name} photo`"
+                    class="jr-brand-images__img"
+                    loading="lazy"
+                    decoding="async" />
+                </button>
+                <JRBadge
+                  v-if="image.is_primary"
+                  class="jr-brand-images__primary"
+                  value="Primary"
+                  severity="success" />
+              </div>
+              <div class="jr-brand-images__meta">
+                <span>{{
+                  image.pending ? image.name : formatDate(image.uploaded_at)
+                }}</span>
+                <div class="jr-brand-images__actions">
+                  <JRButton
+                    v-if="image.pending"
+                    variant="secondary"
+                    size="sm"
+                    @click="removePending(brand.id, image.pendingKey)">
+                    Remove
+                  </JRButton>
+                  <JRButton
+                    v-if="canChange && !image.pending && !image.is_primary"
+                    variant="secondary"
+                    size="sm"
+                    @click="setAsPrimary(image)">
+                    Set primary
+                  </JRButton>
+                  <JRButton
+                    v-if="canDelete && !image.pending"
+                    variant="danger"
+                    size="sm"
+                    :disabled="isDeleting === image.id"
+                    @click="askDelete(image)">
+                    Delete
+                  </JRButton>
                 </div>
-                <div class="jr-brand-images__meta">
-                  <span>{{
-                    image.pending ? image.name : formatDate(image.uploaded_at)
-                  }}</span>
-                  <div class="jr-brand-images__actions">
-                    <JRButton
-                      v-if="image.pending"
-                      variant="secondary"
-                      size="sm"
-                      @click="removePending(brand.id, image.pendingKey)">
-                      Remove
-                    </JRButton>
-                    <JRButton
-                      v-if="canChange && !image.pending && !image.is_primary"
-                      variant="secondary"
-                      size="sm"
-                      @click="setAsPrimary(image)">
-                      Set primary
-                    </JRButton>
-                    <JRButton
-                      v-if="canDelete && !image.pending"
-                      variant="danger"
-                      size="sm"
-                      :disabled="isDeleting === image.id"
-                      @click="askDelete(image)">
-                      Delete
-                    </JRButton>
-                  </div>
-                </div>
-              </li>
-            </ul>
-            <GalleryBackdrop />
-            <GalleryHeader>
-              <GalleryFullScreen aria-label="Close preview" />
-            </GalleryHeader>
-            <GalleryContent>
-              <GalleryItem
-                v-for="image in getImagesForBrand(brand.id)"
-                :key="'preview-' + image.id">
-                <img
-                  :src="image.image_url"
-                  :alt="image.description || `${brand.name} photo`" />
-              </GalleryItem>
-            </GalleryContent>
-            <GalleryPrev
-              v-if="getImagesCount(brand.id) > 1"
-              aria-label="Previous photo" />
-            <GalleryNext
-              v-if="getImagesCount(brand.id) > 1"
-              aria-label="Next photo" />
-          </Gallery>
+              </div>
+            </li>
+          </ul>
         </TabPanel>
       </TabPanels>
     </Tabs>
+
+    <Gallery
+      v-if="previewOpen && previewImages.length"
+      class="jr-brand-gallery"
+      :activeIndex="previewIndex"
+      :fullscreen="true"
+      @update:activeIndex="previewIndex = $event"
+      @update:fullscreen="onPreviewFullscreen">
+      <GalleryBackdrop />
+      <GalleryHeader>
+        <GalleryFullScreen aria-label="Close preview" />
+      </GalleryHeader>
+      <GalleryContent>
+        <GalleryItem
+          v-for="image in previewImages"
+          :key="'preview-' + image.id">
+          <img
+            :src="image.image_url"
+            :alt="image.description || 'Product photo'" />
+        </GalleryItem>
+      </GalleryContent>
+      <GalleryPrev
+        v-if="previewImages.length > 1"
+        aria-label="Previous photo" />
+      <GalleryNext
+        v-if="previewImages.length > 1"
+        aria-label="Next photo" />
+    </Gallery>
 
     <JRDialog
       :visible="deleteVisible"
@@ -332,6 +335,13 @@ export default {
         class: "p-button p-component jr-button",
       };
     },
+    previewImages() {
+      if (!this.previewBrandKey) return [];
+      const brand = this.displayBrands.find(
+        (item) => this.brandKey(item.id) === this.previewBrandKey
+      );
+      return brand ? this.getImagesForBrand(brand.id) : [];
+    },
   },
   watch: {
     productId: {
@@ -359,27 +369,24 @@ export default {
     brandKey(id) {
       return String(id);
     },
-    isPreviewing(brand) {
-      return this.previewOpen && this.previewBrandKey === this.brandKey(brand.id);
-    },
     openPreview(brand, index) {
       this.previewBrandKey = this.brandKey(brand.id);
       this.previewIndex = index;
       this.previewOpen = true;
     },
-    onPreviewFullscreen(value, brand) {
-      if (value) {
-        this.previewBrandKey = this.brandKey(brand.id);
-        this.previewOpen = true;
-        return;
+    onPreviewFullscreen(value) {
+      if (!value) {
+        this.previewOpen = false;
+        this.previewBrandKey = "";
       }
-      this.previewOpen = false;
     },
     resetLoadedState() {
       this.isLoading = false;
       this.error = "";
       this.brands = [];
       this.imagesByBrand = {};
+      this.previewOpen = false;
+      this.previewBrandKey = "";
     },
     syncPendingBrands() {
       if (this.productId) return;
@@ -480,7 +487,11 @@ export default {
         if (!brands.length && flat.length) {
           brands = [{ id: "product", name: "Product", is_default: true }];
           imagesByBrand = { product: flat };
-        } else if (brands.length === 1 && flat.length && !Object.keys(imagesByBrand).length) {
+        } else if (
+          brands.length === 1 &&
+          flat.length &&
+          !Object.keys(imagesByBrand).length
+        ) {
           imagesByBrand = { [this.brandKey(brands[0].id)]: flat };
         }
         this.brands = brands;
@@ -490,7 +501,9 @@ export default {
         );
         const fallback =
           this.brands.find((brand) => brand.is_default) || this.brands[0];
-        this.activeBrandKey = this.brandKey((current || fallback || {}).id || "");
+        this.activeBrandKey = this.brandKey(
+          (current || fallback || {}).id || ""
+        );
       } catch (err) {
         this.error =
           err.response?.data?.error || "Could not load product images.";
@@ -685,20 +698,6 @@ export default {
   background: var(--color-jr-surface-muted, #f9fafb);
 }
 
-.jr-brand-images__frame :deep(.p-image) {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.jr-brand-images__frame :deep(.jr-brand-images__img),
-.jr-brand-images__thumb .jr-brand-images__img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  border-radius: 0;
-}
-
 .jr-brand-images__thumb {
   display: block;
   width: 100%;
@@ -706,7 +705,7 @@ export default {
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
+  cursor: zoom-in;
 }
 
 .jr-brand-images__thumb:focus-visible {
@@ -714,34 +713,12 @@ export default {
   outline-offset: 2px;
 }
 
-.jr-brand-gallery.p-gallery {
-  height: auto;
-  overflow: visible;
-  display: block;
-}
-
-.jr-brand-gallery.p-gallery:not([data-fullscreen]) :deep(.p-gallery-content),
-.jr-brand-gallery.p-gallery:not([data-fullscreen]) :deep(.p-gallery-header),
-.jr-brand-gallery.p-gallery:not([data-fullscreen]) :deep(.p-gallery-backdrop),
-.jr-brand-gallery.p-gallery:not([data-fullscreen]) :deep(.p-gallery-next),
-.jr-brand-gallery.p-gallery:not([data-fullscreen]) :deep(.p-gallery-prev) {
-  display: none;
-}
-
-.jr-brand-gallery.p-gallery[data-fullscreen] {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.jr-brand-gallery.p-gallery[data-fullscreen] .jr-brand-images__grid {
-  display: none;
-}
-
-.jr-brand-gallery :deep(.p-gallery-item img) {
-  max-width: min(90vw, 56rem);
-  max-height: 80vh;
+.jr-brand-images__img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  display: block;
+  border-radius: 0;
 }
 
 .jr-brand-images__primary {
@@ -763,6 +740,20 @@ export default {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+.jr-brand-gallery.p-gallery {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  width: 100%;
+  height: 100%;
+}
+
+.jr-brand-gallery :deep(.p-gallery-item img) {
+  max-width: min(90vw, 56rem);
+  max-height: 80vh;
+  object-fit: contain;
 }
 
 .jr-brand-images :deep(.p-tablist-tab-list) {

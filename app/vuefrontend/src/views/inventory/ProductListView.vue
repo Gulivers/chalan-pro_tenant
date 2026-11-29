@@ -181,6 +181,7 @@
                 @click="openImageGallery(item.id)">
                 <img
                   v-if="productImageSrc(item)"
+                  :key="productImageKey(item)"
                   :src="productImageSrc(item)"
                   alt=""
                   class="jr-product-cell__img"
@@ -308,6 +309,7 @@
                 @click="openImageGallery(data.id)">
                 <img
                   v-if="productImageSrc(data)"
+                  :key="productImageKey(data)"
                   :src="productImageSrc(data)"
                   alt=""
                   class="jr-product-cell__img"
@@ -783,15 +785,28 @@ export default {
     };
 
     const brokenImageIds = ref({});
+    const imageEpoch = ref(0);
 
     const productImageSrc = (product) => {
       if (!product?.id || brokenImageIds.value[product.id]) return "";
       return product.image || "";
     };
 
+    const productImageKey = (product) => {
+      if (!product?.id) return "img-0";
+      return `img-${product.id}-${imageEpoch.value}-${product.image || "none"}`;
+    };
+
     const onProductImageError = (product) => {
       if (!product?.id) return;
       brokenImageIds.value = { ...brokenImageIds.value, [product.id]: true };
+    };
+
+    const clearBrokenImage = (productId) => {
+      if (!productId || !brokenImageIds.value[productId]) return;
+      const next = { ...brokenImageIds.value };
+      delete next[productId];
+      brokenImageIds.value = next;
     };
 
     const galleryHeader = computed(() => {
@@ -813,14 +828,13 @@ export default {
       if (!visible) selectedProductId.value = null;
     };
 
-    const onImagesChanged = () => {
+    const onImagesChanged = async () => {
       const id = selectedProductId.value;
-      if (id && brokenImageIds.value[id]) {
-        const next = { ...brokenImageIds.value };
-        delete next[id];
-        brokenImageIds.value = next;
-      }
-      loadProducts();
+      clearBrokenImage(id);
+      imageEpoch.value += 1;
+      await loadProducts();
+      // Fresh signed URL after upload/primary/delete — allow retry if prior error.
+      clearBrokenImage(id);
     };
 
     onMounted(() => {
@@ -904,6 +918,7 @@ export default {
       deleteItem,
       openImageGallery,
       productImageSrc,
+      productImageKey,
       onProductImageError,
       galleryVisible,
       galleryHeader,
