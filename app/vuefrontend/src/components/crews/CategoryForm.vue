@@ -36,6 +36,26 @@
                 :ariaDescribedby="describedby"
                 @update:modelValue="clearFieldError('name')" />
             </JRField>
+            <JRField
+              :label="$t('crews.form.includeInBudget')"
+              inputId="crew-category-budget"
+              :hint="$t('crews.form.includeInBudgetHint')">
+              <JRCheckbox
+                inputId="crew-category-budget"
+                v-model="form.include_in_budget"
+                :disabled="isDisabled"
+                :label="$t('crews.form.includeInBudget')" />
+            </JRField>
+            <JRField
+              :label="$t('crews.form.includeInSchedule')"
+              inputId="crew-category-schedule"
+              :hint="$t('crews.form.includeInScheduleHint')">
+              <JRCheckbox
+                inputId="crew-category-schedule"
+                v-model="form.include_in_schedule"
+                :disabled="isDisabled"
+                :label="$t('crews.form.includeInSchedule')" />
+            </JRField>
           </div>
         </JRSection>
 
@@ -79,6 +99,7 @@ import {
   JRSection,
   JRField,
   JRInput,
+  JRCheckbox,
   JRButton,
 } from "@ui";
 
@@ -93,7 +114,11 @@ const isEditMode = computed(() => !!id && !isViewMode.value);
 const submitting = ref(false);
 const loading = ref(false);
 const fieldErrors = ref({});
-const form = ref({ name: "" });
+const form = ref({
+  name: "",
+  include_in_budget: true,
+  include_in_schedule: true,
+});
 
 const isDisabled = computed(() => isViewMode.value || submitting.value);
 const pageTitle = computed(() => {
@@ -129,7 +154,11 @@ async function loadData() {
   loading.value = true;
   try {
     const { data } = await axios.get(`/api/categories/${id}/`);
-    form.value = { name: data.name || "" };
+    form.value = {
+      name: data.name || "",
+      include_in_budget: data.include_in_budget !== false,
+      include_in_schedule: data.include_in_schedule !== false,
+    };
   } catch (err) {
     console.error("Load error:", err);
     await Swal.fire(

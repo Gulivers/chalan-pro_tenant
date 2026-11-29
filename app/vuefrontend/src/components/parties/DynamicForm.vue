@@ -50,8 +50,33 @@
             class="jr-form-grid"
             :class="section.gridClass">
             <template v-for="key in section.fields" :key="key">
+              <template v-if="internalSchema[key]?.type === 'sqft_by_job_type'">
+                <JRField
+                  v-for="row in categorySqftRows"
+                  :key="'sqft-' + row.category_id"
+                  v-slot="{ describedby, invalid }"
+                  :label="row.category_name"
+                  :inputId="'dyn-sqft-' + row.category_id"
+                  :hint="fieldHint('sqft_by_job_type')"
+                  :error="validationErrors['sqft_' + row.category_id] || validationErrors.amounts"
+                  class="jr-dynamic-form__money">
+                  <InputNumber
+                    v-model="row.amount"
+                    :inputId="'dyn-sqft-' + row.category_id"
+                    mode="decimal"
+                    locale="en-US"
+                    :min="0"
+                    :minFractionDigits="2"
+                    :maxFractionDigits="2"
+                    :disabled="isDisabled"
+                    :invalid="invalid"
+                    :inputProps="decimalInputProps(describedby, invalid, isCustomerRole)"
+                    fluid
+                    @update:modelValue="(v) => onCategorySqftUpdate(row, v)" />
+                </JRField>
+              </template>
               <JRField
-                v-if="internalSchema[key] && internalSchema[key].type !== 'boolean'"
+                v-else-if="internalSchema[key] && internalSchema[key].type !== 'boolean'"
                 v-slot="{ describedby, invalid }"
                 :label="fieldLabel(key)"
                 :required="!!internalSchema[key].required"
@@ -245,15 +270,12 @@ import {
 
 /** Known money amount fields on Party/Builder (schema may still say string). */
 const MONEY_FIELD_KEYS = new Set([
-  "trim_amount",
-  "rough_amount",
   "travel_price_amount",
 ]);
 
 /** Schema field → i18n key. Context-specific `name` resolved in fieldLabel(). */
 const LABEL_OVERRIDE_KEYS = {
-  trim_amount: "parties.fields.trimAmount",
-  rough_amount: "parties.fields.roughAmount",
+  sqft_by_job_type: "parties.fields.sqftByJobType",
   travel_price_amount: "parties.fields.travelAmount",
   rfc: "parties.fields.rfc",
   street: "parties.fields.street",
@@ -288,8 +310,6 @@ const HINT_OVERRIDE_KEYS = {
 const PARTY_ROLE_KEYS = ["customer_rank", "supplier_rank"];
 
 const PRICING_AMOUNT_KEYS = [
-  "trim_amount",
-  "rough_amount",
   "travel_price_amount",
 ];
 
@@ -387,6 +407,8 @@ export default {
       form: {},
       fields: [],
       submitting: false,
+      categorySqftRows: [],
+      categoriesLoading: false,
       validationErrors: {},
       formBanner: "",
       schemaReady: false,
@@ -589,7 +611,7 @@ export default {
         if (
           this.internalSchema.customer_rank ||
           this.internalSchema.supplier_rank ||
-          this.internalSchema.trim_amount
+          this.internalSchema.sqft_by_job_type
         ) {
           return this.$t("parties.fields.partyName");
         }
@@ -604,8 +626,11 @@ export default {
       if (this.isPartyRoleField(key)) {
         return this.$t("parties.roleRequired");
       }
-      // One pricing hint only (Message already teaches the rule).
-      if (key === "trim_amount" && this.hasBuilderPricingFields()) {
+      // Pricing rule is taught by the section Message (not per SqFt field).
+      if (key === "sqft_by_job_type") {
+        return "";
+      }
+      if (key === "travel_price_amount" && this.hasBuilderPricingFields()) {
         if (this.isCustomerRole) {
           return this.$t("parties.pricingAmountRequired");
         }
@@ -756,6 +781,45 @@ export default {
     onDecimalUpdate(key, value) {
       this.form[key] = toMoney(value);
     },
+    onCategorySqftUpdate(row, value) {
+      row.amount = toMoney(value);
+      if (this.validationErrors.amounts) {
+        const next = { ...this.validationErrors };
+        delete next.amounts;
+        this.validationErrors = next;
+      }
+    },
+    async loadCategorySqftRows(existingAmounts) {
+      if (!this.internalSchema?.sqft_by_job_type) {
+        this.categorySqftRows = [];
+        return;
+      }
+      this.categoriesLoading = true;
+      try {
+        const { data } = await axios.get("/api/categories/", {
+          params: { ordering: "name", page_size: 500 },
+        });
+        const list = Array.isArray(data) ? data : data?.results || [];
+        const byCat = {};
+        (existingAmounts || []).forEach((a) => {
+          if (a && a.category_id != null) {
+            byCat[a.category_id] = toMoney(a.amount);
+          }
+        });
+        this.categorySqftRows = list
+          .filter((c) => c && c.id != null)
+          .map((c) => ({
+            category_id: c.id,
+            category_name: c.name || String(c.id),
+            amount: byCat[c.id] != null ? byCat[c.id] : 0,
+          }));
+      } catch (e) {
+        console.error("Error loading categories for SqFt pricing:", e);
+        this.categorySqftRows = [];
+      } finally {
+        this.categoriesLoading = false;
+      }
+    },
     _emptySelectDefault(config) {
       return config?.multiple ? [] : "";
     },
@@ -794,6 +858,7 @@ export default {
             }
           }
           this.form = data;
+          await this.loadCategorySqftRows(data.amounts || []);
         } else {
           this.form = Object.fromEntries(
             this.fields.map((f) => {
@@ -803,10 +868,12 @@ export default {
               if (def !== undefined) return [f, def];
               if (type === "boolean") return [f, f === "is_active"];
               if (type === "select") return [f, this._emptySelectDefault(cfg)];
+              if (type === "sqft_by_job_type") return [f, null];
               if (this.isDecimalField(cfg, f)) return [f, 0.0];
               return [f, ""];
             })
           );
+          await this.loadCategorySqftRows([]);
         }
       } catch (err) {
         console.error("Error loading record:", err);
@@ -844,11 +911,25 @@ export default {
           cleaned[key] = this._normalizeSelectValue(cleaned[key]);
         }
       }
+
+      // SqFt-by-Job-Type is not a scalar form field; send nested amounts.
+      delete cleaned.sqft_by_job_type;
+      delete cleaned.amounts;
+      delete cleaned.amount_by_category;
+      if (this.internalSchema?.sqft_by_job_type) {
+        cleaned.amounts = this.categorySqftRows.map((row) => ({
+          category_id: row.category_id,
+          amount: toMoney(row.amount),
+        }));
+      }
       return cleaned;
     },
 
     hasBuilderPricingFields() {
-      return PRICING_AMOUNT_KEYS.every((key) => this.internalSchema[key]);
+      return (
+        !!this.internalSchema?.sqft_by_job_type ||
+        PRICING_AMOUNT_KEYS.every((key) => this.internalSchema[key])
+      );
     },
 
     validatePricingAmounts() {
@@ -856,12 +937,18 @@ export default {
       // Supplier-only (or no customer role): amounts may stay at 0.
       if (!this.form.customer_rank) return true;
 
-      const hasPositive = PRICING_AMOUNT_KEYS.some(
+      const hasPositiveTravel = PRICING_AMOUNT_KEYS.some(
         (key) => toMoney(this.form[key]) > 0
       );
-      if (hasPositive) return true;
+      const hasPositiveSqft = this.categorySqftRows.some(
+        (row) => toMoney(row.amount) > 0
+      );
+      if (hasPositiveTravel || hasPositiveSqft) return true;
 
       const message = this.$t("parties.pricingEnterAmount");
+      if (this.internalSchema?.sqft_by_job_type) {
+        this.validationErrors.amounts = message;
+      }
       PRICING_AMOUNT_KEYS.forEach((key) => {
         this.validationErrors[key] = message;
       });
@@ -907,6 +994,10 @@ export default {
             changed = true;
           }
         });
+        if (next.amounts) {
+          delete next.amounts;
+          changed = true;
+        }
       }
 
       if (changed) {
@@ -950,6 +1041,9 @@ export default {
       let hasErrors = false;
 
       for (const [key, config] of Object.entries(this.internalSchema)) {
+        // Handled by categorySqftRows + validatePricingAmounts (not a scalar).
+        if (config.type === "sqft_by_job_type") continue;
+
         const value = this.form[key];
         const label = this.fieldLabel(key);
 

@@ -13,8 +13,7 @@ export const BUILDER_FORM_SECTIONS = [
     titleKey: "parties.sectionPricing",
     grid: "pricing",
     fields: [
-      "trim_amount",
-      "rough_amount",
+      "sqft_by_job_type",
       "travel_price_amount",
       "default_price_type",
     ],

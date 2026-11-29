@@ -141,9 +141,7 @@
             </router-link>
             <span v-else class="jr-workprice-row__name">{{ item.name }}</span>
             <p class="jr-workprice-row__meta">
-              <span>Trim {{ formatMoney(item.trim) }}</span>
-              <span aria-hidden="true"> · </span>
-              <span>Rough {{ formatMoney(item.rough) }}</span>
+              <span>{{ amountsSummary(item) }}</span>
               <span aria-hidden="true"> · </span>
               <span>{{ item.unit_price || "—" }}</span>
             </p>
@@ -229,23 +227,12 @@
           </template>
         </Column>
         <Column
-          field="trim"
-          :header="$t('workPrices.colTrim')"
-          sortable
+          field="amounts"
+          :header="$t('workPrices.colAmounts')"
           headerClass="jr-col-num"
           bodyClass="jr-col-num">
           <template #body="{ data }">
-            {{ formatMoney(data.trim) }}
-          </template>
-        </Column>
-        <Column
-          field="rough"
-          :header="$t('workPrices.colRough')"
-          sortable
-          headerClass="jr-col-num"
-          bodyClass="jr-col-num">
-          <template #body="{ data }">
-            {{ formatMoney(data.rough) }}
+            {{ amountsSummary(data) }}
           </template>
         </Column>
         <Column
@@ -333,6 +320,14 @@ function formatMoney(value) {
     style: "currency",
     currency: "USD",
   });
+}
+
+function amountsSummary(item) {
+  const amounts = Array.isArray(item?.amounts) ? item.amounts : [];
+  const parts = amounts
+    .filter((a) => Number(a.amount) > 0)
+    .map((a) => `${a.category_name || a.category_id} ${formatMoney(a.amount)}`);
+  return parts.length ? parts.join(" · ") : "—";
 }
 
 export default {
@@ -599,6 +594,7 @@ export default {
       onTablePage,
       onTableSort,
       formatMoney,
+      amountsSummary,
       toolsMenu,
       toolsMenuOpen,
       toolsMenuModel,

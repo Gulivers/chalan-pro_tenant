@@ -29,10 +29,7 @@ def build_contract_pdf(
 ) -> tuple[bytes, str]:
     contract = get_object_or_404(Contract, id=contract_id)
 
-    if contract.type == 'Trim':
-        details = contract.contract_details.filter(cdtrim__gt=0)
-    else:
-        details = contract.contract_details.filter(cdrough__gt=0)
+    details = contract.contract_details.filter(cdamount__gt=0)
 
     mid_index = details.count() // 2
     left_details = details[:mid_index]
