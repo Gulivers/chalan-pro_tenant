@@ -4,33 +4,13 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 
-def forwards_copy_legacy_prices(apps, schema_editor):
-    WorkPrice = apps.get_model('ctrctsapp', 'WorkPrice')
-    WorkPriceCategoryAmount = apps.get_model('ctrctsapp', 'WorkPriceCategoryAmount')
+def forwards_contract_details_qty_amount(apps, schema_editor):
+    """Copy legacy trim/rough columns into cdqty/cdamount before dropping them.
+
+    Does not create Category rows nor WorkPriceCategoryAmount — tenants set
+    their own Job Types and Piece Work prices.
+    """
     ContractDetails = apps.get_model('ctrctsapp', 'ContractDetails')
-    Category = apps.get_model('crewsapp', 'Category')
-
-    def ensure_category(name):
-        cat, _ = Category.objects.get_or_create(
-            name=name,
-            defaults={'include_in_budget': True, 'include_in_schedule': True},
-        )
-        return cat
-
-    trim_cat = ensure_category('Trim')
-    rough_cat = ensure_category('Rough')
-
-    for wp in WorkPrice.objects.all():
-        WorkPriceCategoryAmount.objects.update_or_create(
-            work_price_id=wp.id,
-            category_id=trim_cat.id,
-            defaults={'amount': wp.trim or 0},
-        )
-        WorkPriceCategoryAmount.objects.update_or_create(
-            work_price_id=wp.id,
-            category_id=rough_cat.id,
-            defaults={'amount': wp.rough or 0},
-        )
 
     for detail in ContractDetails.objects.select_related(
         'contract_details', 'contract_details__crew_category'
@@ -119,7 +99,7 @@ class Migration(migrations.Migration):
             name='cdqty',
             field=models.DecimalField(decimal_places=2, default=0, max_digits=10, verbose_name='Qty'),
         ),
-        migrations.RunPython(forwards_copy_legacy_prices, backwards_noop),
+        migrations.RunPython(forwards_contract_details_qty_amount, backwards_noop),
         migrations.RemoveField(
             model_name='contractdetails',
             name='cdrough',
