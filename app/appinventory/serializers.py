@@ -292,6 +292,8 @@ class ProductImageSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source='product.name', read_only=True)
     image_url = serializers.SerializerMethodField()
     uploaded_by_username = serializers.CharField(source='uploaded_by.username', read_only=True, allow_null=True)
+    # Write-only: unsigned /media/... is not served; SPA must use image_url.
+    image = serializers.ImageField(write_only=True, required=False)
 
     class Meta:
         model = ProductImage
@@ -327,6 +329,8 @@ class ProductImageSerializer(serializers.ModelSerializer):
         product = attrs.get('product') or (self.instance.product if self.instance else None)
         if not product:
             raise serializers.ValidationError({'product': 'La imagen debe pertenecer a un producto.'})
+        if not self.instance and not attrs.get('image'):
+            raise serializers.ValidationError({'image': 'An image file is required.'})
         return attrs
 
     def create(self, validated_data):
