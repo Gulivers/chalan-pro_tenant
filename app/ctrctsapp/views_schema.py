@@ -12,14 +12,9 @@ class BuilderSchemaView(APIView):
                 "label": "Party Name",
                 "required": True
             },
-            "trim_amount": {
-                "type": "string",
-                "label": "Trim Price SqFt",
-                "required": False
-            },
-            "rough_amount": {
-                "type": "string",
-                "label": "Rough Price SqFt",
+            "sqft_by_job_type": {
+                "type": "sqft_by_job_type",
+                "label": "SqFt by Job Type",
                 "required": False
             },
             "travel_price_amount": {

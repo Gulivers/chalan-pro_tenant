@@ -5,6 +5,14 @@ from ctrctsapp.models import Job
 
 class Category (models.Model):
     name = models.CharField(max_length=100, unique=True)
+    include_in_budget = models.BooleanField(
+        default=True,
+        help_text='When True, this category appears as a labor line in Budget Templates.',
+    )
+    include_in_schedule = models.BooleanField(
+        default=True,
+        help_text='When True, this category may participate in operational scheduling.',
+    )
 
     def __str__(self):
         return self.name

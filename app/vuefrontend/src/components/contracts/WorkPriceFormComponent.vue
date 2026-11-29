@@ -28,48 +28,6 @@
 
           <JRField
             v-slot="{ describedby, invalid }"
-            :label="$t('workPrices.trim')"
-            inputId="workprice-trim"
-            :error="fieldErrors.trim"
-            class="jr-workprice-form__money">
-            <InputNumber
-              v-model="newPrice.trim"
-              inputId="workprice-trim"
-              mode="decimal"
-              locale="en-US"
-              :min="0"
-              :minFractionDigits="2"
-              :maxFractionDigits="2"
-              :disabled="isReadOnly"
-              :invalid="invalid"
-              :inputProps="moneyInputProps(describedby, invalid)"
-              fluid
-              @update:modelValue="onMoneyUpdate('trim', $event)" />
-          </JRField>
-
-          <JRField
-            v-slot="{ describedby, invalid }"
-            :label="$t('workPrices.rough')"
-            inputId="workprice-rough"
-            :error="fieldErrors.rough"
-            class="jr-workprice-form__money">
-            <InputNumber
-              v-model="newPrice.rough"
-              inputId="workprice-rough"
-              mode="decimal"
-              locale="en-US"
-              :min="0"
-              :minFractionDigits="2"
-              :maxFractionDigits="2"
-              :disabled="isReadOnly"
-              :invalid="invalid"
-              :inputProps="moneyInputProps(describedby, invalid)"
-              fluid
-              @update:modelValue="onMoneyUpdate('rough', $event)" />
-          </JRField>
-
-          <JRField
-            v-slot="{ describedby, invalid }"
             :label="$t('workPrices.unitPriceType')"
             required
             inputId="workprice-unit"
@@ -84,6 +42,35 @@
               :disabled="isReadOnly"
               :invalid="invalid"
               :ariaDescribedby="describedby" />
+          </JRField>
+        </div>
+      </JRSection>
+
+      <JRSection :title="$t('workPrices.amountsByJobType')">
+        <p v-if="!categoryAmountRows.length" class="jr-workprice-form__status" role="status">
+          {{ $t('workPrices.noCategories') }}
+        </p>
+        <div v-else class="jr-form-grid">
+          <JRField
+            v-for="row in categoryAmountRows"
+            :key="'cat-amt-' + row.category_id"
+            v-slot="{ describedby, invalid }"
+            :label="row.category_name"
+            :inputId="'workprice-amt-' + row.category_id"
+            class="jr-workprice-form__money">
+            <InputNumber
+              v-model="row.amount"
+              :inputId="'workprice-amt-' + row.category_id"
+              mode="decimal"
+              locale="en-US"
+              :min="0"
+              :minFractionDigits="2"
+              :maxFractionDigits="2"
+              :disabled="isReadOnly"
+              :invalid="invalid"
+              :inputProps="moneyInputProps(describedby, invalid)"
+              fluid
+              @update:modelValue="(v) => onCategoryAmountUpdate(row, v)" />
           </JRField>
         </div>
       </JRSection>
@@ -214,10 +201,9 @@ export default {
     return {
       newPrice: {
         name: "",
-        trim: 0,
-        rough: 0,
         unit_price: "",
       },
+      categoryAmountRows: [],
       isNewPrice: true,
       availableBuilders: [],
       selectedIds: [],
@@ -225,6 +211,7 @@ export default {
       fieldErrors: {},
       saving: false,
       buildersLoading: false,
+      categoriesLoading: false,
       unitPriceOptions: [
         { label: "Ea", value: "Ea" },
         { label: "Total", value: "Total" },
@@ -273,7 +260,7 @@ export default {
   },
   mounted() {
     this.fetchAvailableBuilders();
-    this.fetchPriceToUpdate();
+    this.loadCategories().then(() => this.fetchPriceToUpdate());
   },
   methods: {
     moneyInputProps(describedby, invalid) {
@@ -284,6 +271,34 @@ export default {
     },
     onMoneyUpdate(field, value) {
       this.newPrice[field] = toMoney(value);
+    },
+    onCategoryAmountUpdate(row, value) {
+      row.amount = toMoney(value);
+    },
+    async loadCategories() {
+      this.categoriesLoading = true;
+      try {
+        const { data } = await axios.get("/api/categories/", {
+          params: { ordering: "name", page_size: 500 },
+        });
+        const list = Array.isArray(data) ? data : data?.results || [];
+        const existing = new Map(
+          (this.categoryAmountRows || []).map((r) => [r.category_id, r.amount])
+        );
+        this.categoryAmountRows = list
+          .filter((c) => c && c.id != null)
+          .map((c) => ({
+            category_id: c.id,
+            category_name: c.name || String(c.id),
+            amount: existing.has(c.id) ? existing.get(c.id) : 0,
+          }));
+      } catch (e) {
+        console.error("Error loading categories:", e);
+        this.notifyError?.(this.$t("workPrices.loadCategoriesError"));
+        this.categoryAmountRows = [];
+      } finally {
+        this.categoriesLoading = false;
+      }
     },
     goList() {
       this.$router.push({ name: "work-prices" });
@@ -338,10 +353,25 @@ export default {
           const editData = response.data;
           this.newPrice = {
             name: editData.name,
-            trim: toMoney(editData.trim),
-            rough: toMoney(editData.rough),
             unit_price: editData.unit_price,
           };
+          const byCat = editData.amount_by_category || {};
+          if (Array.isArray(editData.amounts) && editData.amounts.length) {
+            const map = new Map(
+              editData.amounts.map((a) => [a.category_id, toMoney(a.amount)])
+            );
+            this.categoryAmountRows = this.categoryAmountRows.map((row) => ({
+              ...row,
+              amount: map.has(row.category_id)
+                ? map.get(row.category_id)
+                : toMoney(byCat[String(row.category_id)] ?? byCat[row.category_id] ?? 0),
+            }));
+          } else {
+            this.categoryAmountRows = this.categoryAmountRows.map((row) => ({
+              ...row,
+              amount: toMoney(byCat[String(row.category_id)] ?? byCat[row.category_id] ?? 0),
+            }));
+          }
           this.applySelectedBuilderIds(editData.builders || []);
         })
         .catch((error) => {
@@ -419,10 +449,12 @@ export default {
       const url = idToUpdate ? `/api/workprice/${idToUpdate}/` : "/api/workprice/";
       const dataToSend = {
         name: String(this.newPrice.name).trim(),
-        trim: toMoney(this.newPrice.trim),
-        rough: toMoney(this.newPrice.rough),
         unit_price: this.newPrice.unit_price,
         builders: [...this.selectedIds],
+        amounts: this.categoryAmountRows.map((row) => ({
+          category_id: row.category_id,
+          amount: toMoney(row.amount),
+        })),
       };
 
       this.saving = true;
