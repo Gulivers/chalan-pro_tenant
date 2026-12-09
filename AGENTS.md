@@ -39,9 +39,12 @@ Este documento da contexto a los agentes de IA (Cursor, Copilot, etc.) en el pro
 |------|-----|
 | **`dev_local_status`** | Desarrollo activo en ubuntu-house |
 | **`main_deploy`** | Producción VPS (`deploy-vps.sh`, `deploy-landing-vps.sh`) |
-| **`main`**, **`develop`**, **`dev_local_inv-img`** | Históricas (con búsqueda semántica archivada; no desplegar) |
+| **`develop`** | **Staging VPS** (`/opt/chalanpro-stage`, `deploy-staging.sh`) |
+| **`main`**, **`dev_local_inv-img`** | Históricas (con búsqueda semántica archivada; no desplegar a prod) |
 
-Flujo: commit en `dev_local_status` → merge a `main_deploy` → push → en VPS `sudo ./scripts/deploy-vps.sh`.
+Flujo prod: commit en `dev_local_status` → merge a `main_deploy` → push → en VPS `sudo ./scripts/deploy-vps.sh`.
+
+Flujo staging: push a `develop` → en VPS `sudo /opt/chalanpro-stage/scripts/deploy-staging.sh`. Ver `app/readme/README_STAGING.md`.
 
 ## i18n (English / Español)
 

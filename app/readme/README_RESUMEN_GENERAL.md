@@ -41,6 +41,7 @@
   - [4.1.2 Actualizar Branch Main con Últimos Cambios](#412-actualizar-branch-main-con-últimos-cambios)
   - [4.1.3 Verificar Estado del Repositorio](#413-verificar-estado-del-repositorio)
   - [4.1.4 Workflow Recomendado](#414-workflow-recomendado)
+- [4.2 Staging ligero (mismo VPS)](#42-staging-ligero-mismo-vps)
 - [5. Host y Credenciales PostgreSQL](#5-host-y-credenciales-postgresql)
   - [5.1 Información de Conexión](#51-información-de-conexión)
   - [5.2 Conexión desde el Servidor](#52-conexión-desde-el-servidor)
@@ -1074,8 +1075,9 @@ El repositorio Git se movió de `/opt/chalanpro/app/` a `/opt/chalanpro/` para i
 | Rama                                               | Uso                                                              |
 | -------------------------------------------------- | ---------------------------------------------------------------- |
 | **`main_deploy`**                                  | Producción VPS — `deploy-vps.sh` / `deploy-landing-vps.sh`       |
-| **`dev_local_primevue`**                           | Desarrollo ubuntu-house                                          |
-| **`main`**, **`develop`**, **`dev_local_inv-img`** | Históricas (no desplegar; incluyen búsqueda semántica archivada) |
+| **`develop`**                                      | Staging VPS — `/opt/chalanpro-stage`, `deploy-staging.sh`        |
+| **`dev_local_primevue`** / **`dev_local_status`**  | Desarrollo ubuntu-house                                          |
+| **`main`**, **`dev_local_inv-img`**                | Históricas (no desplegar a prod)                                 |
 
 ```bash
 cd /opt/chalanpro
@@ -1139,6 +1141,35 @@ git remote -v
    docker compose ps
    docker compose logs -f backend
    ```
+
+---
+
+## 4.2 Staging ligero (mismo VPS)
+
+Entorno **ligero** y aislado en el mismo VPS de producción (Hostinger KVM). Prioridad absoluta: **Production** (`/opt/chalanpro`). Staging no comparte DB, Redis, media, `SECRET_KEY` ni volúmenes con prod.
+
+| | Production | Staging |
+|--|------------|---------|
+| Path | `/opt/chalanpro` | `/opt/chalanpro-stage` |
+| Rama | `main_deploy` | `develop` |
+| Compose | `docker-compose.yml` | `docker-compose.staging.yml` (`-p chalanpro_stage`) |
+| Dominios | `*.jobrhythm.net` | `stage` / `api.stage` / `*.stage.jobrhythm.net` |
+| Daphne | ×2 | ×1 + `mem_limit` |
+| Nginx | único en host (80/443) | bloques en `nginx/staging.conf` (antes del wildcard prod) |
+
+**Aislamiento y borde:** red Docker externa `jr_proxy` (alias `stage_backend`); Postgres stage opcional en `127.0.0.1:5433`. Banner STAGING + `X-Robots-Tag: noindex`; Basic Auth opcional. Stripe **test**, email **console**.
+
+**On-demand:**
+
+```bash
+sudo /opt/chalanpro-stage/scripts/staging-up.sh
+sudo /opt/chalanpro-stage/scripts/staging-down.sh
+sudo /opt/chalanpro-stage/scripts/deploy-staging.sh   # --no-pull / --no-build / --no-migrate
+```
+
+**URLs útiles:** `https://stage.jobrhythm.net/`, `https://api.stage.jobrhythm.net/api/health/`, tenant demo `https://demo.stage.jobrhythm.net/`.
+
+Runbook completo: [README_STAGING.md](./README_STAGING.md). Diseño e implementación: [README_STAGING_IMPLEMENTATION_PLAN.md](./README_STAGING_IMPLEMENTATION_PLAN.md).
 
 ---
 
