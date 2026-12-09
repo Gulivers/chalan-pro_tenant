@@ -18,7 +18,7 @@ Usage (VPS / Docker)
 
   # One table in one tenant
   docker compose exec backend python manage.py fix_builder_sequences \\
-      --schema=test --table=ctrctsapp_housemodel_jobs
+      --schema=test --table=ctrctsapp_buildercategoryamount
 
 Local (ubuntu-house, compose dev)
 ---------------------------------
@@ -44,6 +44,8 @@ TABLES = (
     "ctrctsapp_housemodel",
     "ctrctsapp_housemodel_jobs",
     "ctrctsapp_workprice",
+    "ctrctsapp_workpricecategoryamount",
+    "ctrctsapp_buildercategoryamount",
     "ctrctsapp_contract",
     "ctrctsapp_contractdetails",
 )
