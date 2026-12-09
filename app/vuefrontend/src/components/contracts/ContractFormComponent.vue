@@ -208,6 +208,7 @@
               :label="$t('contracts.form.sqFt')"
               required
               inputId="sqft"
+              :hint="$t('contracts.form.measureHint')"
               :error="validationErrors.sqft">
               <div data-jr-focus="sqft">
                 <JRInput
@@ -1390,7 +1391,7 @@ export default {
           }
 
 
-          // Job Price = Builder SqFt rate for selected Job Type × sqft.
+          // Job Price = Builder Contract Job Rate for selected Job Type × measure.
           const catId = this.newContract.crew_category_id;
           const map = builder.amount_by_category || {};
           const raw = catId != null ? (map[String(catId)] ?? map[catId]) : null;
@@ -1411,10 +1412,9 @@ export default {
           this.calculateTotal();
 
           if (sqft >= 3000 && !idToUpdate) {
-              this.sqftConfirmMessage =
-                  'SqFt is ' +
-                  sqft +
-                  ' (≥ 3000). Continue with this square footage? Cancel resets SqFt to 0.';
+              this.sqftConfirmMessage = this.$t('contracts.form.confirmLargeMeasureMessage', {
+                  value: sqft,
+              });
               this.sqftConfirmVisible = true;
               return;
           }
@@ -1894,7 +1894,7 @@ export default {
               job: "Community (Job) is required",
               house_model: "House Model is required",
               address: "Address is required",
-              sqft: "SqFt is required and must be greater than 0",
+              sqft: this.$t('contracts.form.measureRequired'),
               job_price: "Job Price is required",
               travel_price: "Travel Price is required",
               total_options: "Total Options is required",
@@ -1936,10 +1936,10 @@ export default {
               }
           });
 
-          // SqFt must be a sensible number > 0
+          // Measure must be a sensible number > 0
           const sqftNum = parseFloat(this.newContract.sqft);
           if (!Number.isFinite(sqftNum) || sqftNum <= 0) {
-              this.validationErrors.sqft = "SqFt is required and must be greater than 0";
+              this.validationErrors.sqft = this.$t('contracts.form.measureRequired');
               isValid = false;
           }
 

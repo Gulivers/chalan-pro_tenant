@@ -9,10 +9,7 @@
     </JRPageHeader>
 
     <div :class="panelClass">
-      <p
-        v-if="!schemaReady"
-        class="jr-dynamic-form__loading"
-        role="status">
+      <p v-if="!schemaReady" class="jr-dynamic-form__loading" role="status">
         Loading form…
       </p>
 
@@ -30,39 +27,194 @@
           {{ formBanner }}
         </div>
 
-        <JRSection
+        <template
           v-for="section in formSections"
-          :key="section.title"
-          :title="section.title">
-          <Message
-            v-if="
-              !isViewMode &&
-              section.gridClass?.includes('pricing') &&
-              pricingGuidanceText
-            "
-            class="jr-dynamic-form__info"
-            severity="info"
-            :closable="false">
-            {{ pricingGuidanceText }}
-          </Message>
+          :key="section.key || section.title">
+          <Transition v-if="section.isPricing" name="jr-pricing-reveal">
+            <JRSection
+              v-if="isCustomerRole"
+              :title="section.title"
+              class="jr-dynamic-form__pricing-section">
+              <Message
+                v-if="!isViewMode && pricingGuidanceText"
+                class="jr-dynamic-form__info"
+                severity="info"
+                :closable="false">
+                {{ pricingGuidanceText }}
+              </Message>
 
-          <div
-            class="jr-form-grid"
-            :class="section.gridClass">
-            <template v-for="key in section.fields" :key="key">
-              <template v-if="internalSchema[key]?.type === 'sqft_by_job_type'">
+              <div class="jr-form-grid" :class="section.gridClass">
+                <template v-for="key in section.fields" :key="key">
+                  <template
+                    v-if="internalSchema[key]?.type === 'sqft_by_job_type'">
+                    <JRField
+                      v-for="row in categorySqftRows"
+                      :key="'sqft-' + row.category_id"
+                      v-slot="{ describedby, invalid }"
+                      :label="row.category_name"
+                      :inputId="'dyn-sqft-' + row.category_id"
+                      :hint="fieldHint('sqft_by_job_type')"
+                      :error="
+                        validationErrors['sqft_' + row.category_id] ||
+                        validationErrors.amounts
+                      "
+                      class="jr-dynamic-form__money">
+                      <InputNumber
+                        v-model="row.amount"
+                        :inputId="'dyn-sqft-' + row.category_id"
+                        mode="decimal"
+                        locale="en-US"
+                        :min="0"
+                        :minFractionDigits="2"
+                        :maxFractionDigits="2"
+                        :disabled="isDisabled"
+                        :invalid="invalid"
+                        :inputProps="
+                          decimalInputProps(
+                            describedby,
+                            invalid,
+                            isCustomerRole,
+                          )
+                        "
+                        fluid
+                        @update:modelValue="
+                          (v) => onCategorySqftUpdate(row, v)
+                        " />
+                    </JRField>
+                  </template>
+                  <JRField
+                    v-else-if="
+                      internalSchema[key] &&
+                      internalSchema[key].type !== 'boolean'
+                    "
+                    v-slot="{ describedby, invalid }"
+                    :label="fieldLabel(key)"
+                    :required="!!internalSchema[key].required"
+                    :inputId="`dyn-${key}`"
+                    :hint="fieldHint(key)"
+                    :error="validationErrors[key]"
+                    :class="fieldClass(key, section)">
+                    <JRInput
+                      v-if="
+                        internalSchema[key].type === 'string' ||
+                        internalSchema[key].type === 'text'
+                      "
+                      :inputId="`dyn-${key}`"
+                      v-model="form[key]"
+                      :disabled="isDisabled"
+                      :invalid="invalid"
+                      :required="!!internalSchema[key].required"
+                      :ariaDescribedby="describedby" />
+
+                    <InputNumber
+                      v-else-if="isDecimalField(internalSchema[key], key)"
+                      :inputId="`dyn-${key}`"
+                      v-model="form[key]"
+                      mode="decimal"
+                      locale="en-US"
+                      :min="0"
+                      :minFractionDigits="2"
+                      :maxFractionDigits="2"
+                      :disabled="isDisabled"
+                      :invalid="invalid"
+                      :inputProps="
+                        decimalInputProps(
+                          describedby,
+                          invalid,
+                          isPricingAmountRequired(key),
+                        )
+                      "
+                      fluid
+                      @update:modelValue="(v) => onDecimalUpdate(key, v)" />
+
+                    <JRTextarea
+                      v-else-if="
+                        internalSchema[key].type === 'textarea' ||
+                        internalSchema[key].widget === 'textarea'
+                      "
+                      :inputId="`dyn-${key}`"
+                      v-model="form[key]"
+                      :rows="3"
+                      :disabled="isDisabled"
+                      :invalid="invalid"
+                      :ariaDescribedby="describedby" />
+
+                    <JRSelectAddon
+                      v-else-if="isCatalogSelectField(key)"
+                      :inputId="`dyn-${key}`"
+                      v-model="form[key]"
+                      :options="optionsMap[key] || []"
+                      optionLabel="label"
+                      optionValue="value"
+                      :disabled="isDisabled"
+                      :multiple="internalSchema[key].multiple || false"
+                      filter
+                      :placeholder="`Select ${fieldLabel(key)}`"
+                      :showClear="true"
+                      :invalid="invalid"
+                      :required="!!internalSchema[key].required"
+                      :ariaDescribedby="describedby"
+                      :showAdd="true"
+                      :showEdit="hasCatalogEditValue(key)"
+                      :addDisabled="isDisabled || !canAddCatalog(key)"
+                      :editDisabled="isDisabled || !canEditCatalog(key)"
+                      :addLabel="catalogAddLabel(key)"
+                      :editLabel="catalogEditLabel(key)"
+                      @add="openCatalogDrawer(key, 'add')"
+                      @edit="openCatalogDrawer(key, 'edit')" />
+
+                    <JRSelect
+                      v-else-if="internalSchema[key].type === 'select'"
+                      :inputId="`dyn-${key}`"
+                      v-model="form[key]"
+                      :options="optionsMap[key] || []"
+                      optionLabel="label"
+                      optionValue="value"
+                      :disabled="isDisabled"
+                      :multiple="internalSchema[key].multiple || false"
+                      filter
+                      :placeholder="`Select ${fieldLabel(key)}`"
+                      :showClear="true"
+                      :invalid="invalid"
+                      :required="!!internalSchema[key].required"
+                      :ariaDescribedby="describedby" />
+                  </JRField>
+                </template>
+              </div>
+            </JRSection>
+          </Transition>
+
+          <JRSection v-else :title="section.title">
+            <div class="jr-form-grid" :class="section.gridClass">
+              <template v-for="key in section.fields" :key="key">
                 <JRField
-                  v-for="row in categorySqftRows"
-                  :key="'sqft-' + row.category_id"
+                  v-if="
+                    internalSchema[key] &&
+                    internalSchema[key].type !== 'boolean'
+                  "
                   v-slot="{ describedby, invalid }"
-                  :label="row.category_name"
-                  :inputId="'dyn-sqft-' + row.category_id"
-                  :hint="fieldHint('sqft_by_job_type')"
-                  :error="validationErrors['sqft_' + row.category_id] || validationErrors.amounts"
-                  class="jr-dynamic-form__money">
+                  :label="fieldLabel(key)"
+                  :required="!!internalSchema[key].required"
+                  :inputId="`dyn-${key}`"
+                  :hint="fieldHint(key)"
+                  :error="validationErrors[key]"
+                  :class="fieldClass(key, section)">
+                  <JRInput
+                    v-if="
+                      internalSchema[key].type === 'string' ||
+                      internalSchema[key].type === 'text'
+                    "
+                    :inputId="`dyn-${key}`"
+                    v-model="form[key]"
+                    :disabled="isDisabled"
+                    :invalid="invalid"
+                    :required="!!internalSchema[key].required"
+                    :ariaDescribedby="describedby" />
+
                   <InputNumber
-                    v-model="row.amount"
-                    :inputId="'dyn-sqft-' + row.category_id"
+                    v-else-if="isDecimalField(internalSchema[key], key)"
+                    :inputId="`dyn-${key}`"
+                    v-model="form[key]"
                     mode="decimal"
                     locale="en-US"
                     :min="0"
@@ -70,129 +222,94 @@
                     :maxFractionDigits="2"
                     :disabled="isDisabled"
                     :invalid="invalid"
-                    :inputProps="decimalInputProps(describedby, invalid, isCustomerRole)"
+                    :inputProps="
+                      decimalInputProps(
+                        describedby,
+                        invalid,
+                        isPricingAmountRequired(key),
+                      )
+                    "
                     fluid
-                    @update:modelValue="(v) => onCategorySqftUpdate(row, v)" />
+                    @update:modelValue="(v) => onDecimalUpdate(key, v)" />
+
+                  <JRTextarea
+                    v-else-if="
+                      internalSchema[key].type === 'textarea' ||
+                      internalSchema[key].widget === 'textarea'
+                    "
+                    :inputId="`dyn-${key}`"
+                    v-model="form[key]"
+                    :rows="3"
+                    :disabled="isDisabled"
+                    :invalid="invalid"
+                    :ariaDescribedby="describedby" />
+
+                  <JRSelectAddon
+                    v-else-if="isCatalogSelectField(key)"
+                    :inputId="`dyn-${key}`"
+                    v-model="form[key]"
+                    :options="optionsMap[key] || []"
+                    optionLabel="label"
+                    optionValue="value"
+                    :disabled="isDisabled"
+                    :multiple="internalSchema[key].multiple || false"
+                    filter
+                    :placeholder="`Select ${fieldLabel(key)}`"
+                    :showClear="true"
+                    :invalid="invalid"
+                    :required="!!internalSchema[key].required"
+                    :ariaDescribedby="describedby"
+                    :showAdd="true"
+                    :showEdit="hasCatalogEditValue(key)"
+                    :addDisabled="isDisabled || !canAddCatalog(key)"
+                    :editDisabled="isDisabled || !canEditCatalog(key)"
+                    :addLabel="catalogAddLabel(key)"
+                    :editLabel="catalogEditLabel(key)"
+                    @add="openCatalogDrawer(key, 'add')"
+                    @edit="openCatalogDrawer(key, 'edit')" />
+
+                  <JRSelect
+                    v-else-if="internalSchema[key].type === 'select'"
+                    :inputId="`dyn-${key}`"
+                    v-model="form[key]"
+                    :options="optionsMap[key] || []"
+                    optionLabel="label"
+                    optionValue="value"
+                    :disabled="isDisabled"
+                    :multiple="internalSchema[key].multiple || false"
+                    filter
+                    :placeholder="`Select ${fieldLabel(key)}`"
+                    :showClear="true"
+                    :invalid="invalid"
+                    :required="!!internalSchema[key].required"
+                    :ariaDescribedby="describedby" />
+                </JRField>
+
+                <JRField
+                  v-else-if="
+                    internalSchema[key] &&
+                    internalSchema[key].type === 'boolean'
+                  "
+                  v-slot="{ describedby, invalid }"
+                  :label="fieldLabel(key)"
+                  :required="isPartyRoleField(key)"
+                  :inputId="`dyn-${key}`"
+                  :hint="fieldHint(key)"
+                  :error="validationErrors[key]"
+                  class="jr-dynamic-form__flag">
+                  <JRCheckbox
+                    :inputId="`dyn-${key}`"
+                    v-model="form[key]"
+                    :ariaLabel="fieldLabel(key)"
+                    :invalid="invalid"
+                    :ariaDescribedby="describedby"
+                    :disabled="isDisabled"
+                    @update:modelValue="onPartyRoleChange" />
                 </JRField>
               </template>
-              <JRField
-                v-else-if="internalSchema[key] && internalSchema[key].type !== 'boolean'"
-                v-slot="{ describedby, invalid }"
-                :label="fieldLabel(key)"
-                :required="!!internalSchema[key].required"
-                :inputId="`dyn-${key}`"
-                :hint="fieldHint(key)"
-                :error="validationErrors[key]"
-                :class="fieldClass(key, section)">
-                <JRInput
-                  v-if="
-                    internalSchema[key].type === 'string' ||
-                    internalSchema[key].type === 'text'
-                  "
-                  :inputId="`dyn-${key}`"
-                  v-model="form[key]"
-                  :disabled="isDisabled"
-                  :invalid="invalid"
-                  :required="!!internalSchema[key].required"
-                  :ariaDescribedby="describedby" />
-
-                <InputNumber
-                  v-else-if="isDecimalField(internalSchema[key], key)"
-                  :inputId="`dyn-${key}`"
-                  v-model="form[key]"
-                  mode="decimal"
-                  locale="en-US"
-                  :min="0"
-                  :minFractionDigits="2"
-                  :maxFractionDigits="2"
-                  :disabled="isDisabled"
-                  :invalid="invalid"
-                  :inputProps="
-                    decimalInputProps(
-                      describedby,
-                      invalid,
-                      isPricingAmountRequired(key)
-                    )
-                  "
-                  fluid
-                  @update:modelValue="(v) => onDecimalUpdate(key, v)" />
-
-                <JRTextarea
-                  v-else-if="
-                    internalSchema[key].type === 'textarea' ||
-                    internalSchema[key].widget === 'textarea'
-                  "
-                  :inputId="`dyn-${key}`"
-                  v-model="form[key]"
-                  :rows="3"
-                  :disabled="isDisabled"
-                  :invalid="invalid"
-                  :ariaDescribedby="describedby" />
-
-                <JRSelectAddon
-                  v-else-if="isCatalogSelectField(key)"
-                  :inputId="`dyn-${key}`"
-                  v-model="form[key]"
-                  :options="optionsMap[key] || []"
-                  optionLabel="label"
-                  optionValue="value"
-                  :disabled="isDisabled"
-                  :multiple="internalSchema[key].multiple || false"
-                  filter
-                  :placeholder="`Select ${fieldLabel(key)}`"
-                  :showClear="true"
-                  :invalid="invalid"
-                  :required="!!internalSchema[key].required"
-                  :ariaDescribedby="describedby"
-                  :showAdd="true"
-                  :showEdit="hasCatalogEditValue(key)"
-                  :addDisabled="isDisabled || !canAddCatalog(key)"
-                  :editDisabled="isDisabled || !canEditCatalog(key)"
-                  :addLabel="catalogAddLabel(key)"
-                  :editLabel="catalogEditLabel(key)"
-                  @add="openCatalogDrawer(key, 'add')"
-                  @edit="openCatalogDrawer(key, 'edit')" />
-
-                <JRSelect
-                  v-else-if="internalSchema[key].type === 'select'"
-                  :inputId="`dyn-${key}`"
-                  v-model="form[key]"
-                  :options="optionsMap[key] || []"
-                  optionLabel="label"
-                  optionValue="value"
-                  :disabled="isDisabled"
-                  :multiple="internalSchema[key].multiple || false"
-                  filter
-                  :placeholder="`Select ${fieldLabel(key)}`"
-                  :showClear="true"
-                  :invalid="invalid"
-                  :required="!!internalSchema[key].required"
-                  :ariaDescribedby="describedby" />
-              </JRField>
-
-              <JRField
-                v-else-if="
-                  internalSchema[key] && internalSchema[key].type === 'boolean'
-                "
-                v-slot="{ describedby, invalid }"
-                :label="fieldLabel(key)"
-                :required="isPartyRoleField(key)"
-                :inputId="`dyn-${key}`"
-                :hint="fieldHint(key)"
-                :error="validationErrors[key]"
-                class="jr-dynamic-form__flag">
-                <JRCheckbox
-                  :inputId="`dyn-${key}`"
-                  v-model="form[key]"
-                  :ariaLabel="fieldLabel(key)"
-                  :invalid="invalid"
-                  :ariaDescribedby="describedby"
-                  :disabled="isDisabled"
-                  @update:modelValue="onPartyRoleChange" />
-              </JRField>
-            </template>
-          </div>
-        </JRSection>
+            </div>
+          </JRSection>
+        </template>
 
         <div
           :class="[
@@ -269,9 +386,7 @@ import {
 } from "@ui";
 
 /** Known money amount fields on Party/Builder (schema may still say string). */
-const MONEY_FIELD_KEYS = new Set([
-  "travel_price_amount",
-]);
+const MONEY_FIELD_KEYS = new Set(["travel_price_amount"]);
 
 /** Schema field → i18n key. Context-specific `name` resolved in fieldLabel(). */
 const LABEL_OVERRIDE_KEYS = {
@@ -309,9 +424,16 @@ const HINT_OVERRIDE_KEYS = {
 
 const PARTY_ROLE_KEYS = ["customer_rank", "supplier_rank"];
 
-const PRICING_AMOUNT_KEYS = [
+const PRICING_AMOUNT_KEYS = ["travel_price_amount"];
+
+/** Builder Pricing section fields — only shown when Is Customer is checked. */
+const BUILDER_PRICING_UI_KEYS = new Set([
+  "sqft_by_job_type",
   "travel_price_amount",
-];
+  "default_price_type",
+  "trim_amount",
+  "rough_amount",
+]);
 
 const CATALOG_FIELDS = {
   types: {
@@ -480,15 +602,22 @@ export default {
     isSupplierOnly() {
       return !!this.form?.supplier_rank && !this.form?.customer_rank;
     },
+    pricingAmountNames() {
+      const cats = (this.categorySqftRows || [])
+        .map((row) => String(row.category_name || "").trim())
+        .filter(Boolean);
+      const travel = this.$t("parties.fields.travelAmount");
+      return cats.length ? [...cats, travel] : [travel];
+    },
+    pricingAmountNamesLabel() {
+      return this.formatNameList(this.pricingAmountNames);
+    },
     pricingGuidanceText() {
-      if (!this.hasBuilderPricingFields()) return "";
-      if (this.isCustomerRole) {
-        return this.$t("parties.pricingHintCustomer");
-      }
-      if (this.isSupplierOnly) {
-        return this.$t("parties.pricingHintSupplierOnly");
-      }
-      return this.$t("parties.pricingHintChooseRoles");
+      // Contract Job Rates section: teach purpose (Job Price) + required amount rule.
+      if (!this.hasBuilderPricingFields() || !this.isCustomerRole) return "";
+      return this.$t("parties.pricingSectionHint", {
+        names: this.pricingAmountNamesLabel,
+      });
     },
     catalogKind() {
       return CATALOG_FIELDS[this.catalogFieldKey]?.kind || null;
@@ -539,12 +668,18 @@ export default {
               return true;
             });
             if (!fields.length) return null;
+            const grid = section.grid || "default";
+            const isPricing =
+              grid === "pricing" ||
+              fields.some((key) => this.isBuilderPricingUiField(key));
             return {
+              key: section.titleKey || section.title || grid,
               title: section.titleKey
                 ? this.$t(section.titleKey)
                 : section.title || this.$t("common.sectionDetails"),
               fields,
-              gridClass: gridClassFor(section.grid || "default"),
+              gridClass: gridClassFor(grid),
+              isPricing,
             };
           })
           .filter(Boolean);
@@ -632,7 +767,9 @@ export default {
       }
       if (key === "travel_price_amount" && this.hasBuilderPricingFields()) {
         if (this.isCustomerRole) {
-          return this.$t("parties.pricingAmountRequired");
+          return this.$t("parties.pricingAmountRequired", {
+            names: this.pricingAmountNamesLabel,
+          });
         }
         if (this.isSupplierOnly) {
           return this.$t("parties.pricingOptionalSupplier");
@@ -674,7 +811,7 @@ export default {
         if (!value.length) return null;
         const last = value[value.length - 1];
         return last && typeof last === "object"
-          ? last.id ?? last.value ?? null
+          ? (last.id ?? last.value ?? null)
           : last;
       }
       if (value && typeof value === "object") {
@@ -729,7 +866,7 @@ export default {
         current.push(option);
       }
       current.sort((a, b) =>
-        String(a.label || "").localeCompare(String(b.label || ""))
+        String(a.label || "").localeCompare(String(b.label || "")),
       );
       this.optionsMap = { ...this.optionsMap, [key]: current };
 
@@ -827,7 +964,9 @@ export default {
     _normalizeSelectValue(value) {
       if (Array.isArray(value)) {
         return value.map((item) =>
-          item && typeof item === "object" ? item.id ?? item.value ?? item : item
+          item && typeof item === "object"
+            ? (item.id ?? item.value ?? item)
+            : item,
         );
       }
       if (value && typeof value === "object") {
@@ -871,7 +1010,7 @@ export default {
               if (type === "sqft_by_job_type") return [f, null];
               if (this.isDecimalField(cfg, f)) return [f, 0.0];
               return [f, ""];
-            })
+            }),
           );
           await this.loadCategorySqftRows([]);
         }
@@ -932,20 +1071,39 @@ export default {
       );
     },
 
+    isBuilderPricingUiField(key) {
+      return this.hasBuilderPricingFields() && BUILDER_PRICING_UI_KEYS.has(key);
+    },
+
+    formatNameList(names) {
+      const list = (names || []).filter(Boolean);
+      if (!list.length) return "";
+      if (list.length === 1) return list[0];
+      if (list.length === 2) {
+        return this.$t("parties.listOrTwo", { a: list[0], b: list[1] });
+      }
+      return this.$t("parties.listOrMany", {
+        head: list.slice(0, -1).join(", "),
+        last: list[list.length - 1],
+      });
+    },
+
     validatePricingAmounts() {
       if (!this.hasBuilderPricingFields()) return true;
       // Supplier-only (or no customer role): amounts may stay at 0.
       if (!this.form.customer_rank) return true;
 
       const hasPositiveTravel = PRICING_AMOUNT_KEYS.some(
-        (key) => toMoney(this.form[key]) > 0
+        (key) => toMoney(this.form[key]) > 0,
       );
       const hasPositiveSqft = this.categorySqftRows.some(
-        (row) => toMoney(row.amount) > 0
+        (row) => toMoney(row.amount) > 0,
       );
       if (hasPositiveTravel || hasPositiveSqft) return true;
 
-      const message = this.$t("parties.pricingEnterAmount");
+      const message = this.$t("parties.pricingEnterAmount", {
+        names: this.pricingAmountNamesLabel,
+      });
       if (this.internalSchema?.sqft_by_job_type) {
         this.validationErrors.amounts = message;
       }
@@ -1109,7 +1267,7 @@ export default {
 
     async _findDuplicateRecord(params) {
       const response = await axios.get(
-        `${this.apiEndpoint}?${params.toString()}`
+        `${this.apiEndpoint}?${params.toString()}`,
       );
       const rows = Array.isArray(response.data)
         ? response.data
@@ -1196,7 +1354,7 @@ export default {
         this.notifyToastSuccess?.(
           this.objectId
             ? this.$t("common.recordUpdated")
-            : this.$t("common.recordCreated")
+            : this.$t("common.recordCreated"),
         );
 
         if (this.redirectAfterSave) {
@@ -1224,7 +1382,7 @@ export default {
             if (field === "detail" || field === "non_field_errors") {
               Object.assign(
                 fieldErrors,
-                this._mapUniqueConstraintDetail(message)
+                this._mapUniqueConstraintDetail(message),
               );
               continue;
             }
@@ -1349,6 +1507,34 @@ export default {
 
 .jr-dynamic-form__info {
   margin: 0 0 1rem;
+}
+
+/* Pricing section reveal when Is Customer is checked */
+.jr-pricing-reveal-enter-active,
+.jr-pricing-reveal-leave-active {
+  transition:
+    opacity 0.75s ease,
+    transform 0.75s ease;
+  transform-origin: top center;
+}
+
+.jr-pricing-reveal-enter-from,
+.jr-pricing-reveal-leave-to {
+  opacity: 0;
+  transform: translateY(-0.75rem);
+}
+
+.jr-pricing-reveal-enter-to,
+.jr-pricing-reveal-leave-from {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jr-pricing-reveal-enter-active,
+  .jr-pricing-reveal-leave-active {
+    transition: none;
+  }
 }
 
 .jr-dynamic-form--drawer .jr-form-grid {
