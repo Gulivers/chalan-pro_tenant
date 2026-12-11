@@ -109,6 +109,7 @@ services:
       - ./landing/dist:/usr/share/nginx/landing:ro
       # Stage SPA dist (checkout /opt/chalanpro-stage); empty until staging-up
       - /opt/chalanpro-stage/app/vuefrontend/dist:/usr/share/nginx/stage-html:ro
+      - /etc/nginx/stage.htpasswd:/etc/nginx/stage.htpasswd:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - /var/www/certbot:/var/www/certbot:ro
     depends_on:
