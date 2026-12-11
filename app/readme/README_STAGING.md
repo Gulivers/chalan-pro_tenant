@@ -33,9 +33,14 @@ sudo /opt/chalanpro-stage/scripts/deploy-staging.sh
 ## Seguridad
 
 - Banner STAGING + `X-Robots-Tag: noindex`.
-- Basic Auth opcional en `nginx/staging.conf` (`/etc/nginx/stage.htpasswd`).
-- Stripe **test**, email **console**, `SECRET_KEY` distinto de prod.
+- Basic Auth **activo** en `nginx/staging.conf` (`/etc/nginx/stage.htpasswd`; credenciales en `/root/.jobrhythm/stage-basic-auth.txt`).
+- `/api/health/` en `api.stage` queda sin Basic Auth (probes).
+- Stripe **test** / SMTP compartido con cuidado; `SECRET_KEY` distinto de prod.
 - No compartir DB, Redis, media ni volúmenes con prod.
+
+## Agente Telegram ↔ Codex
+
+Workspace del agente: `/opt/chalanpro-workspace` (no el tree de stage). Gateway: `/opt/jobrhythm-agent`. Ver [README_TELEGRAM_AGENT.md](./README_TELEGRAM_AGENT.md).
 
 ## Rollback
 
