@@ -42,6 +42,7 @@
   - [4.1.3 Verificar Estado del Repositorio](#413-verificar-estado-del-repositorio)
   - [4.1.4 Workflow Recomendado](#414-workflow-recomendado)
 - [4.2 Staging ligero (mismo VPS)](#42-staging-ligero-mismo-vps)
+- [Agente Telegram ↔ Codex](./README_TELEGRAM_AGENT.md) (VPS, stage-only)
 - [5. Host y Credenciales PostgreSQL](#5-host-y-credenciales-postgresql)
   - [5.1 Información de Conexión](#51-información-de-conexión)
   - [5.2 Conexión desde el Servidor](#52-conexión-desde-el-servidor)
@@ -1167,7 +1168,9 @@ sudo /opt/chalanpro-stage/scripts/staging-down.sh
 sudo /opt/chalanpro-stage/scripts/deploy-staging.sh   # --no-pull / --no-build / --no-migrate
 ```
 
-**URLs útiles:** `https://stage.jobrhythm.net/`, `https://api.stage.jobrhythm.net/api/health/`, tenant demo `https://demo.stage.jobrhythm.net/`.
+**URLs útiles:** `https://stage.jobrhythm.net/`, `https://api.stage.jobrhythm.net/api/health/`, tenant demo `https://demo.stage.jobrhythm.net/` (UI stage con Basic Auth de operador).
+
+**Agente Telegram ↔ Codex (VPS):** workspace `/opt/chalanpro-workspace`, gateway `/opt/jobrhythm-agent`, deploys stage solo vía sudo allowlisted. Ver [README_TELEGRAM_AGENT.md](./README_TELEGRAM_AGENT.md).
 
 Runbook completo: [README_STAGING.md](./README_STAGING.md). Diseño e implementación: [README_STAGING_IMPLEMENTATION_PLAN.md](./README_STAGING_IMPLEMENTATION_PLAN.md).
 
