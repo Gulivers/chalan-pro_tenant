@@ -1158,7 +1158,18 @@ Entorno **ligero** y aislado en el mismo VPS de producción (Hostinger KVM). Pri
 | Daphne | ×2 | ×1 + `mem_limit` |
 | Nginx | único en host (80/443) | bloques en `nginx/staging.conf` (antes del wildcard prod) |
 
-**Aislamiento y borde:** red Docker externa `jr_proxy` (alias `stage_backend`); Postgres stage opcional en `127.0.0.1:5433`. Banner STAGING + `X-Robots-Tag: noindex`; Basic Auth opcional. Stripe **test**, email **console**.
+**Aislamiento y borde:** red Docker externa `jr_proxy` (alias `stage_backend`); Postgres stage en `127.0.0.1:5433`. Banner STAGING + `X-Robots-Tag: noindex`. Stripe **test**; SMTP puede compartirse con prod (solo emails de prueba).
+
+**Acceso a la UI de Staging (dos capas):**
+
+1. **Basic Auth Nginx** (popup del navegador, antes de la app) — operador:
+   - Usuario: `stageops`
+   - Contraseña: `/root/.jobrhythm/stage-basic-auth.txt` en el VPS (`password=…`; htpasswd en `/etc/nginx/stage.htpasswd`)
+   - Protege el HTML de `stage` / `*.stage` (y `api.stage` salvo health). **`/api/` y `/ws/` van sin Basic Auth** (JWT) para que un 401 de Django no reabra el popup del navegador.
+2. **Login JobRhythm** (formulario SPA), tenant demo:
+   - URL: `https://demo.stage.jobrhythm.net/login/`
+   - Usuario app: `demo_admin` (schema `demo`; email tenant = `demo@stage.jobrhythm.net`)
+   - Admin Django public: `https://api.stage.jobrhythm.net/admin/` → `stage_admin`
 
 **On-demand:**
 
@@ -1166,13 +1177,14 @@ Entorno **ligero** y aislado en el mismo VPS de producción (Hostinger KVM). Pri
 sudo /opt/chalanpro-stage/scripts/staging-up.sh
 sudo /opt/chalanpro-stage/scripts/staging-down.sh
 sudo /opt/chalanpro-stage/scripts/deploy-staging.sh   # --no-pull / --no-build / --no-migrate
+sudo /opt/jobrhythm-agent/bin/stage-status.sh         # o: sudo -u jragent sudo -n …
 ```
 
-**URLs útiles:** `https://stage.jobrhythm.net/`, `https://api.stage.jobrhythm.net/api/health/`, tenant demo `https://demo.stage.jobrhythm.net/` (UI stage con Basic Auth de operador).
+**URLs útiles:** `https://stage.jobrhythm.net/`, `https://api.stage.jobrhythm.net/api/health/`, tenant demo `https://demo.stage.jobrhythm.net/`.
 
-**Agente Telegram ↔ Codex (VPS):** workspace `/opt/chalanpro-workspace`, gateway `/opt/jobrhythm-agent`, deploys stage solo vía sudo allowlisted. Ver [README_TELEGRAM_AGENT.md](./README_TELEGRAM_AGENT.md).
+**Agente Telegram ↔ Codex (VPS):** workspace `/opt/chalanpro-workspace` (`develop`); gateway `/opt/jobrhythm-agent` (user `jragent`, sin Docker socket); deploys stage solo vía sudoers allowlisted. Config: `/opt/jobrhythm-agent/config/agent.env`. Runbook: [README_TELEGRAM_AGENT.md](./README_TELEGRAM_AGENT.md) y `/opt/jobrhythm-agent/README.md`.
 
-Runbook completo: [README_STAGING.md](./README_STAGING.md). Diseño e implementación: [README_STAGING_IMPLEMENTATION_PLAN.md](./README_STAGING_IMPLEMENTATION_PLAN.md).
+Runbook Staging: [README_STAGING.md](./README_STAGING.md). Diseño: [README_STAGING_IMPLEMENTATION_PLAN.md](./README_STAGING_IMPLEMENTATION_PLAN.md).
 
 ---
 
