@@ -1,0 +1,39 @@
+---
+description: ubuntu-house vs Staging VPS vs agente Telegram — qué sincronizar y cómo no contaminar stage/prod
+alwaysApply: true
+---
+
+# Local (ubuntu-house) vs Staging / agente Telegram
+
+## Entornos (no mezclar runtimes)
+
+| Entorno | Compose / stack | Rama típica | Rol |
+|---------|-----------------|-------------|-----|
+| **ubuntu-house** | `docker-compose.dev.yml` + `nginx/default.dev.conf` | `dev_local_status` | Desarrollo y prueba local |
+| **Staging VPS** | `docker-compose.staging.yml` + `nginx/staging.conf` en `/opt/chalanpro-stage` | `develop` | Prueba aislada en `*.stage.jobrhythm.net` |
+| **Prod VPS** | `docker-compose.yml` en `/opt/chalanpro` | `main_deploy` | Producción JobRhythm |
+| **Agente Telegram** | `/opt/jobrhythm-agent` + workspace `/opt/chalanpro-workspace` | solo `develop` | Mando remoto stage-only (VPS) |
+
+## Qué hacer en ubuntu-house
+
+- **Sí:** `git pull` / merge de `develop` o `main_deploy` para alinear código y docs (p. ej. reglas, `nginx/staging.conf` en el repo).
+- **No:** montar ni arrancar el agente Telegram (`jragent`, `/opt/jobrhythm-agent`), Basic Auth stage, ni el stack staging en casa.
+- **No** uses `docker-compose.staging.yml` ni `docker-compose.yml` de prod como runtime local.
+- Secretos (`envs/*.env`, `agent.env`, htpasswd) **nunca** a git.
+
+Cambios en `nginx/staging.conf` o docs de stage **no cambian** el runtime de casa mientras uses compose **dev**.
+
+## Flujo para no pasar errores a stage/prod
+
+1. Desarrollar y verificar en **ubuntu-house** (`dev_local_status` + compose dev).
+2. Merge a **`develop`** solo lo listo para stage; revisar diff (compose, nginx, settings).
+3. En VPS: `deploy-staging.sh` o bot `/deploy_stage` → validar en `*.stage.jobrhythm.net`.
+4. Promote a prod: merge humano `develop` → `main_deploy` + `scripts/deploy-vps.sh`.
+
+El agente Telegram escribe en el clon `develop` y solo puede operar scripts stage (sudo allowlisted). **No despliega prod.**
+
+## Si el usuario pide “llevar stage/agente a casa”
+
+- Traer el **git** (reglas/docs/código compartido): sí.
+- Replicar el **runtime** stage o el bot en ubuntu-house: no, salvo petición explícita y justificada.
+- Referencias: `app/readme/README_STAGING.md`, `app/readme/README_TELEGRAM_AGENT.md`, `AGENTS.md`, `GIT_WORKFLOW.md`.
