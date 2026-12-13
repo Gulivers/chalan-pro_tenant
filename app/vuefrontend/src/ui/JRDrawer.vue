@@ -18,7 +18,7 @@
         class="jr-drawer__close"
         severity="secondary"
         text
-        rounded
+        :rounded="false"
         aria-label="Close"
         @click="closeCallback">
         <svg

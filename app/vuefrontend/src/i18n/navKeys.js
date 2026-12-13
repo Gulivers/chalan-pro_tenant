@@ -10,6 +10,7 @@ export const NAV_LABEL_KEYS = {
   'Measure the Operation': 'nav.measureOperation',
   Inventory: 'nav.inventory',
   Dashboard: 'nav.inventoryDashboard',
+  'Product Stock': 'nav.stockUrgency',
   Products: 'nav.products',
   'Serialized Items': 'nav.serializedItems',
   'Inventory Transfers': 'nav.inventoryTransfers',

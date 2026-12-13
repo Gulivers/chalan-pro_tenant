@@ -13,7 +13,8 @@ from .views import (
     InventoryTransferViewSet, InventoryTransferListProviderAPIView,
     # Nuevas vistas para dashboard mejorado
     TestDashboardAPIView, InventoryDashboardMetricsAPIView, TopSellingProductsAPIView, SalesAnalysisAPIView,
-    LowStockProductsAPIView, LowestStockProductsAPIView,
+    LowStockProductsAPIView, StockUrgencyReportAPIView, StockUrgencyExportAPIView,
+    LowestStockProductsAPIView,
     TopCustomersAPIView, TopSuppliersAPIView, CustomersSuppliersComparisonAPIView,
     ProductMovementsReportAPIView, ProductMovementsExportAPIView,
     # Export views
@@ -101,6 +102,8 @@ urlpatterns = [
     path('api/dashboard/top-selling-products/', TopSellingProductsAPIView.as_view(), name='top-selling-products'),
     path('api/dashboard/sales-analysis/', SalesAnalysisAPIView.as_view(), name='sales-analysis'),
     path('api/dashboard/low-stock-products/', LowStockProductsAPIView.as_view(), name='low-stock-products'),
+    path('api/reports/stock-urgency/', StockUrgencyReportAPIView.as_view(), name='stock-urgency-report'),
+    path('api/export/stock-urgency/', StockUrgencyExportAPIView.as_view(), name='export-stock-urgency'),
     path('api/dashboard/lowest-stock-products/', LowestStockProductsAPIView.as_view(), name='lowest-stock-products'),
     path('api/dashboard/top-customers/', TopCustomersAPIView.as_view(), name='top-customers'),
     path('api/dashboard/top-suppliers/', TopSuppliersAPIView.as_view(), name='top-suppliers'),
