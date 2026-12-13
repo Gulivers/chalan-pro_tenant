@@ -62,6 +62,8 @@ const SerializedItemForm = () =>
   import("@components/inventory/SerializedItemForm.vue");
 const InventoryDashboardView = () =>
   import("@views/inventory/InventoryDashboardView.vue");
+const StockUrgencyReportView = () =>
+  import("@views/inventory/StockUrgencyReportView.vue");
 const InventoryTransferListView = () =>
   import("@views/inventory/InventoryTransferListView.vue");
 const InventoryTransferForm = () =>
@@ -349,6 +351,15 @@ const routes = [
     path: "/inventory-dashboard",
     name: "inventory-dashboard",
     component: InventoryDashboardView,
+    meta: {
+      requiresAuth: true,
+      requiredPermissions: ["appinventory.view_product"],
+    },
+  },
+  {
+    path: "/stock-urgency",
+    name: "stock-urgency-report",
+    component: StockUrgencyReportView,
     meta: {
       requiresAuth: true,
       requiredPermissions: ["appinventory.view_product"],

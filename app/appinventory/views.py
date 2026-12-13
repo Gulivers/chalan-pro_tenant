@@ -1,7 +1,10 @@
 # Django core
 from django.views.generic import TemplateView
 from django.db import models, transaction
-from django.db.models import F, Sum, OuterRef, Subquery, Count, Max, Q, Prefetch, Value
+from django.db.models import (
+    F, Sum, OuterRef, Subquery, Count, Max, Q, Prefetch, Value,
+    Case, When, IntegerField, DecimalField, ExpressionWrapper,
+)
 from django.db.models.deletion import ProtectedError
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -504,12 +507,14 @@ class ProductDataTableAPIView(APIView):
             search_fields=['name', 'sku', 'model_number']
         )
 
-def product_on_hand_annotation():
-    """Sum of Stock.quantity across warehouses; 0 when there are no stock rows."""
+def product_on_hand_annotation(warehouse_id=None):
+    """Sum of Stock.quantity (optionally one warehouse); 0 when there are no stock rows."""
+    stock_qs = Stock.objects.filter(product=OuterRef('pk'))
+    if warehouse_id is not None:
+        stock_qs = stock_qs.filter(warehouse_id=warehouse_id)
     return Coalesce(
         Subquery(
-            Stock.objects.filter(product=OuterRef('pk'))
-            .values('product')
+            stock_qs.values('product')
             .annotate(qty=Sum('quantity'))
             .values('qty')[:1]
         ),
@@ -1375,6 +1380,312 @@ class LowStockProductsAPIView(APIView):
             
             return Response(result)
             
+        except Exception as e:
+            return fixed_server_error(e)
+
+
+class StockUrgencyReportAPIView(APIView):
+    """
+    On-screen stock catalog/report: filter by category / brand / status /
+    warehouse; list all products (optional attention-only) ordered by restock
+    urgency, with thumbnails like the product list.
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    permission_classes = [IsAuthenticated, HasDjangoPerm]
+    required_perm = 'appinventory.view_product'
+
+    _STATUS_RANK = {
+        'critical': 0,
+        'out': 1,
+        'low': 2,
+        'healthy': 3,
+    }
+
+    _STATUS_LABEL = {
+        0: 'Critical',
+        1: 'Out of stock',
+        2: 'Low',
+        3: 'Healthy',
+    }
+
+    @classmethod
+    def build_filtered_queryset(cls, request, *, with_images=True):
+        """Shared filters for list + Excel export. Returns (queryset, warehouse_id)."""
+        search = (request.query_params.get('search') or '').strip()
+        category = (request.query_params.get('category') or '').strip()
+        brand = (request.query_params.get('brand') or '').strip()
+        status_filter = (request.query_params.get('status') or '').strip().lower()
+        warehouse = (request.query_params.get('warehouse') or '').strip()
+        attention_only = (request.query_params.get('attention_only') or '').lower() in (
+            '1', 'true', 'yes',
+        )
+        warehouse_id = int(warehouse) if warehouse.isdigit() else None
+
+        queryset = Product.objects.filter(is_active=True).select_related(
+            'category', 'brand', 'unit_default'
+        )
+        if with_images:
+            queryset = queryset.prefetch_related(
+                Prefetch(
+                    'images',
+                    queryset=ProductImage.objects.order_by(
+                        '-is_primary', '-uploaded_at'
+                    ),
+                ),
+            )
+        queryset = queryset.annotate(
+            total_stock=product_on_hand_annotation(warehouse_id)
+        ).annotate(
+            stock_difference=ExpressionWrapper(
+                F('total_stock') - F('reorder_level'),
+                output_field=DecimalField(max_digits=14, decimal_places=2),
+            ),
+            urgency_rank=Case(
+                When(total_stock__lt=0, then=Value(0)),
+                When(total_stock=0, then=Value(1)),
+                When(total_stock__lt=F('reorder_level'), then=Value(2)),
+                default=Value(3),
+                output_field=IntegerField(),
+            ),
+        )
+
+        if category.isdigit():
+            queryset = queryset.filter(category_id=int(category))
+        if brand.isdigit():
+            queryset = queryset.filter(brand_id=int(brand))
+        if status_filter in cls._STATUS_RANK:
+            queryset = queryset.filter(
+                urgency_rank=cls._STATUS_RANK[status_filter]
+            )
+
+        if search:
+            for word in search.split():
+                q = (
+                    Q(name__icontains=word)
+                    | Q(sku__icontains=word)
+                    | Q(model_number__icontains=word)
+                    | Q(category__name__icontains=word)
+                    | Q(brand__name__icontains=word)
+                )
+                if word.isdigit():
+                    q = q | Q(id=int(word))
+                queryset = queryset.filter(q)
+
+        if attention_only:
+            queryset = queryset.filter(urgency_rank__lt=3)
+
+        return queryset, warehouse_id
+
+    @classmethod
+    def status_label(cls, rank):
+        try:
+            rank = int(rank)
+        except (TypeError, ValueError):
+            rank = 3
+        return cls._STATUS_LABEL.get(rank, 'Healthy')
+
+    def get(self, request):
+        try:
+            page = int(request.query_params.get('page', 1))
+            per_page = int(request.query_params.get('per_page', 50))
+            if page < 1:
+                page = 1
+            if per_page < 1:
+                per_page = 50
+            per_page = min(per_page, 200)
+
+            queryset, warehouse_id = self.build_filtered_queryset(request)
+
+            # Clear order before aggregate stats (order_by fields break GROUP BY).
+            stats_rows = (
+                queryset.order_by()
+                .values('urgency_rank')
+                .annotate(c=Count('id'))
+            )
+            stats = {
+                'total': 0,
+                'critical': 0,
+                'out': 0,
+                'low': 0,
+                'healthy': 0,
+            }
+            for row in stats_rows:
+                count = int(row['c'] or 0)
+                stats['total'] += count
+                try:
+                    rank = int(row['urgency_rank'])
+                except (TypeError, ValueError):
+                    rank = 3
+                if rank == 0:
+                    stats['critical'] = count
+                elif rank == 1:
+                    stats['out'] = count
+                elif rank == 2:
+                    stats['low'] = count
+                else:
+                    stats['healthy'] = count
+
+            total_rows = stats['total']
+            queryset = queryset.order_by(
+                'urgency_rank', 'stock_difference', 'name'
+            )
+            start = (page - 1) * per_page
+            end = start + per_page
+            page_items = list(queryset[start:end])
+
+            serialized = ProductListSerializer(
+                page_items,
+                many=True,
+                context={'request': request},
+            ).data
+
+            items = []
+            for p, row in zip(page_items, serialized):
+                stock = p.total_stock if p.total_stock is not None else Decimal('0')
+                reorder = (
+                    p.reorder_level if p.reorder_level is not None else Decimal('0')
+                )
+                diff = (
+                    p.stock_difference
+                    if p.stock_difference is not None
+                    else (stock - reorder)
+                )
+                rank = p.urgency_rank
+                if rank == 0:
+                    status_code = 'critical'
+                elif rank == 1:
+                    status_code = 'out'
+                elif rank == 2:
+                    status_code = 'low'
+                else:
+                    status_code = 'healthy'
+                items.append({
+                    **row,
+                    'category_id': p.category_id,
+                    'brand_id': p.brand_id,
+                    'unit': row.get('unit_name'),
+                    'current_stock': stock,
+                    'total_stock': float(stock),
+                    'reorder_level': float(reorder),
+                    'stock_difference': float(diff),
+                    'urgency_rank': rank,
+                    'status': status_code,
+                    'warehouse_id': warehouse_id,
+                })
+
+            return Response({
+                'items': items,
+                'totalRows': total_rows,
+                'stats': stats,
+            })
+        except Exception as e:
+            return fixed_server_error(e)
+
+
+class StockUrgencyExportAPIView(APIView):
+    """
+    Excel export of stock urgency rows using the same filters as the on-screen report.
+    """
+    authentication_classes = [TenantJWTAuthentication]
+    permission_classes = [IsAuthenticated, HasDjangoPerm]
+    required_perm = 'appinventory.view_product'
+
+    def get(self, request):
+        try:
+            from datetime import datetime
+            import openpyxl
+            from django.http import HttpResponse
+            from openpyxl.styles import Font, PatternFill, Alignment
+
+            queryset, _warehouse_id = StockUrgencyReportAPIView.build_filtered_queryset(
+                request, with_images=False
+            )
+            queryset = queryset.order_by(
+                'urgency_rank', 'stock_difference', 'name'
+            )
+
+            wb = openpyxl.Workbook()
+            ws = wb.active
+            ws.title = "Stock Urgency"
+
+            headers = [
+                'Status',
+                'Product',
+                'SKU',
+                'Category',
+                'Brand',
+                'On hand',
+                'Reorder',
+                'Gap',
+            ]
+            header_fill = PatternFill(
+                start_color="CCCCCC", end_color="CCCCCC", fill_type="solid"
+            )
+            for col, header in enumerate(headers, 1):
+                cell = ws.cell(row=1, column=col, value=header)
+                cell.font = Font(bold=True)
+                cell.fill = header_fill
+                cell.alignment = Alignment(horizontal="left")
+
+            row_num = 2
+            for product in queryset.iterator(chunk_size=500):
+                stock = (
+                    product.total_stock
+                    if product.total_stock is not None
+                    else Decimal('0')
+                )
+                reorder = (
+                    product.reorder_level
+                    if product.reorder_level is not None
+                    else Decimal('0')
+                )
+                diff = (
+                    product.stock_difference
+                    if product.stock_difference is not None
+                    else (stock - reorder)
+                )
+                brand_name = ''
+                if product.brand_id and product.brand:
+                    brand_name = product.brand.name
+                elif hasattr(product, 'get_default_brand'):
+                    default_brand = product.get_default_brand()
+                    brand_name = default_brand.name if default_brand else ''
+
+                data = [
+                    StockUrgencyReportAPIView.status_label(product.urgency_rank),
+                    product.name or '',
+                    product.sku or '',
+                    product.category.name if product.category else '',
+                    brand_name or '',
+                    float(stock),
+                    float(reorder),
+                    float(diff),
+                ]
+                for col, value in enumerate(data, 1):
+                    ws.cell(row=row_num, column=col, value=value)
+                row_num += 1
+
+            for column in ws.columns:
+                max_length = 0
+                column_letter = column[0].column_letter
+                for cell in column:
+                    try:
+                        max_length = max(max_length, len(str(cell.value or '')))
+                    except Exception:
+                        pass
+                ws.column_dimensions[column_letter].width = min(max_length + 2, 50)
+
+            response = HttpResponse(
+                content_type=(
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                )
+            )
+            stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+            response['Content-Disposition'] = (
+                f'attachment; filename="stock_urgency_{stamp}.xlsx"'
+            )
+            wb.save(response)
+            return response
         except Exception as e:
             return fixed_server_error(e)
 
