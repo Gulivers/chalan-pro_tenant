@@ -35,6 +35,7 @@ envs/*.env
 !.cursor/rules/
 .cursor/rules/*
 !.cursor/rules/pdf-async-jobs.mdc
+!.cursor/rules/ubuntu-house-vs-staging-agent.mdc
 .impeccable/
 .impeccable-evidence/
 *.swp
