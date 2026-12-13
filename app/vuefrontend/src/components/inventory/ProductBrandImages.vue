@@ -163,7 +163,21 @@
       @update:fullscreen="onPreviewFullscreen">
       <GalleryBackdrop />
       <GalleryHeader>
-        <GalleryFullScreen aria-label="Close preview" />
+        <GalleryFullScreen
+          class="jr-brand-gallery__close"
+          aria-label="Close preview">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round">
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+        </GalleryFullScreen>
       </GalleryHeader>
       <GalleryContent>
         <GalleryItem
@@ -176,10 +190,38 @@
       </GalleryContent>
       <GalleryPrev
         v-if="previewImages.length > 1"
-        aria-label="Previous photo" />
+        class="jr-brand-gallery__nav"
+        aria-label="Previous photo">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M10 3L5 8l5 5" />
+        </svg>
+      </GalleryPrev>
       <GalleryNext
         v-if="previewImages.length > 1"
-        aria-label="Next photo" />
+        class="jr-brand-gallery__nav"
+        aria-label="Next photo">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 16 16"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M6 3l5 5-5 5" />
+        </svg>
+      </GalleryNext>
     </Gallery>
 
     <JRDialog
@@ -745,7 +787,7 @@ export default {
 .jr-brand-gallery.p-gallery {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: 2300;
   width: 100%;
   height: 100%;
 }
@@ -754,6 +796,63 @@ export default {
   max-width: min(90vw, 56rem);
   max-height: 80vh;
   object-fit: contain;
+}
+
+/* High contrast controls on dark fullscreen backdrop. */
+.jr-brand-gallery :deep(.p-gallery-action),
+.jr-brand-gallery :deep(.p-gallery-prev),
+.jr-brand-gallery :deep(.p-gallery-next) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 0;
+  border: 0;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+  color: #fff;
+}
+
+.jr-brand-gallery :deep(.jr-brand-gallery__close),
+.jr-brand-gallery :deep(.p-gallery-fullscreen) {
+  background: var(--color-jr-warning, #d97706);
+  color: #fff;
+}
+
+.jr-brand-gallery :deep(.jr-brand-gallery__close:hover),
+.jr-brand-gallery :deep(.p-gallery-fullscreen:hover) {
+  background: #b45309;
+  color: #fff;
+}
+
+.jr-brand-gallery :deep(.jr-brand-gallery__nav),
+.jr-brand-gallery :deep(.p-gallery-prev),
+.jr-brand-gallery :deep(.p-gallery-next) {
+  background: var(--color-jr-primary, #2563eb);
+  color: #fff;
+}
+
+.jr-brand-gallery :deep(.jr-brand-gallery__nav:hover),
+.jr-brand-gallery :deep(.p-gallery-prev:hover),
+.jr-brand-gallery :deep(.p-gallery-next:hover) {
+  background: #1d4ed8;
+  color: #fff;
+}
+
+.jr-brand-gallery :deep(.p-gallery-action svg),
+.jr-brand-gallery :deep(.p-gallery-prev svg),
+.jr-brand-gallery :deep(.p-gallery-next svg) {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+}
+
+.jr-brand-gallery :deep(.p-gallery-header) {
+  justify-content: flex-end;
+  background: transparent;
 }
 
 .jr-brand-images :deep(.p-tablist-tab-list) {

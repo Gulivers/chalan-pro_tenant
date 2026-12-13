@@ -762,7 +762,10 @@
     min-width: 2.75rem;
     min-height: 2.75rem;
     padding: 0;
-    color: var(--color-jr-muted);
+    border-radius: 0;
+    border: 1px solid var(--color-jr-primary);
+    background: var(--color-jr-surface-muted);
+    color: var(--color-jr-text);
   }
 
   @media (min-width: 768px) {
@@ -775,7 +778,8 @@
 
   .p-drawer.jr-pilot .jr-drawer__close.p-button:hover {
     color: var(--color-jr-text);
-    background: var(--color-jr-surface-muted);
+    background: var(--color-jr-surface);
+    border-color: var(--color-jr-primary);
   }
 
   .p-drawer.jr-pilot .jr-checkbox {
@@ -1096,7 +1100,10 @@
   min-width: 2.75rem;
   min-height: 2.75rem;
   padding: 0;
-  color: var(--color-jr-muted);
+  border-radius: 0;
+  border: 1px solid var(--color-jr-primary);
+  background: var(--color-jr-surface-muted);
+  color: var(--color-jr-text);
 }
 
 @media (min-width: 768px) {
@@ -1109,7 +1116,8 @@
 
 .p-dialog.jr-dialog .jr-dialog__close.p-button:hover {
   color: var(--color-jr-text);
-  background: var(--color-jr-surface-muted);
+  background: var(--color-jr-surface);
+  border-color: var(--color-jr-primary);
 }
 
 .p-dialog.jr-dialog .jr-dialog__close--danger.p-button,

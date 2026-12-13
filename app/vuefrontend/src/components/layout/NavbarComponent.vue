@@ -476,6 +476,11 @@ export default {
               permission: "appinventory.view_product",
             },
             {
+              text: "Product Stock",
+              route: "/stock-urgency",
+              permission: "appinventory.view_product",
+            },
+            {
               text: "Products",
               route: "/products",
               permission: "appinventory.view_product",

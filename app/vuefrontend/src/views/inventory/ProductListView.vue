@@ -379,23 +379,18 @@
       </JRDataTable>
     </div>
 
-    <JRDialog
+    <ProductImagesDrawer
       :visible="galleryVisible"
       :header="galleryHeader"
-      size="square"
-      :showFooter="false"
-      @update:visible="onGalleryVisible">
-      <ProductBrandImages
-        v-if="selectedProductId"
-        :product-id="selectedProductId"
-        :readonly="!canMutateProduct"
-        @changed="onImagesChanged" />
-    </JRDialog>
+      :product-id="selectedProductId"
+      :readonly="!canMutateProduct"
+      @update:visible="onGalleryVisible"
+      @changed="onImagesChanged" />
   </JRPage>
 </template>
 
 <script>
-import ProductBrandImages from "@components/inventory/ProductBrandImages.vue";
+import ProductImagesDrawer from "@components/inventory/ProductImagesDrawer.vue";
 import ProductPricesBulkExcelPanel from "@components/inventory/ProductPricesBulkExcelPanel.vue";
 import axios from "axios";
 import {
@@ -427,7 +422,6 @@ import {
   JRDataTable,
   JREmptyState,
   JRRowActions,
-  JRDialog,
 } from "@ui";
 
 const ENDPOINT = "/api/products-provider/";
@@ -475,7 +469,7 @@ function onHandAriaLabel(product) {
 export default {
   name: "ProductListView",
   components: {
-    ProductBrandImages,
+    ProductImagesDrawer,
     ProductPricesBulkExcelPanel,
     Column,
     Menu,
@@ -493,7 +487,6 @@ export default {
     JRDataTable,
     JREmptyState,
     JRRowActions,
-    JRDialog,
   },
 
   setup() {
