@@ -7,8 +7,10 @@ PriceType, Product, ProductPrice (Product.brand FK). ProductImage se genera apar
 También genera:
   - appschedule/fixtures/masters_absence_reason.json
   - apptransactions/fixtures/masters_transaction_favorite.json (solo is_active)
+  - apptransactions/fixtures/masters_party.json (PartyType + PartyCategory)
 
-Fuente canónica: schema division16 (tenant_id=division16_llc_001).
+Fuente canónica: schema division16 (docs locales) / division_16_llc en prod VPS
+(tenant_id=division_16_llc_001).
 
 Uso (ubuntu-house):
   docker compose -f docker-compose.dev.yml exec backend python manage.py \\
@@ -138,6 +140,9 @@ class Command(BaseCommand):
                 f'({len(favorites_payload)} activos)'
             )
         )
+
+        self.stdout.write('Generando masters_party.json (PartyType + PartyCategory)...')
+        call_command('generate_masters_party_fixture', schema=schema)
 
         if not options['skip_images']:
             self.stdout.write('Exportando imágenes a fixtures/media/...')
