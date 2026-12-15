@@ -3687,6 +3687,21 @@ class InventoryMasterDataImportAPIView(APIView):
                                     is_active=True
                                 ).count()
 
+                    # PartyType + PartyCategory (fixture aparte; no incluye Party)
+                    party_types_synced = 0
+                    party_categories_synced = 0
+                    fixture_party_path = os.path.join(
+                        settings.BASE_DIR,
+                        'apptransactions',
+                        'fixtures',
+                        'masters_party.json',
+                    )
+                    if os.path.exists(fixture_party_path):
+                        call_command('loaddata', fixture_party_path, verbosity=0)
+                        from apptransactions.models import PartyCategory, PartyType
+                        party_types_synced = PartyType.objects.count()
+                        party_categories_synced = PartyCategory.objects.count()
+
                     if os.path.exists(fixture_productimage_path):
                         with open(fixture_productimage_path, 'r', encoding='utf-8') as f:
                             image_fixture = json.load(f)
@@ -3728,6 +3743,8 @@ class InventoryMasterDataImportAPIView(APIView):
                             'appinventory_productimage',
                             'appschedule_absencereason',
                             'apptransactions_transactionfavorite',
+                            'apptransactions_partytype',
+                            'apptransactions_partycategory',
                         ]
                         for table in tables:
                             try:
@@ -3750,6 +3767,11 @@ class InventoryMasterDataImportAPIView(APIView):
                         msg += f' Absence reasons: {absence_synced}.'
                     if include_favorites:
                         msg += f' Transaction favorites: {favorites_synced}.'
+                    if party_types_synced or party_categories_synced:
+                        msg += (
+                            f' Party types: {party_types_synced},'
+                            f' party categories: {party_categories_synced}.'
+                        )
                     return Response({
                         'success': True,
                         'message': msg,
@@ -3758,6 +3780,8 @@ class InventoryMasterDataImportAPIView(APIView):
                         'absence_reasons_synced': absence_synced,
                         'favorites_synced': favorites_synced,
                         'include_favorites': include_favorites,
+                        'party_types_synced': party_types_synced,
+                        'party_categories_synced': party_categories_synced,
                     })
                 
                 except Exception as e:

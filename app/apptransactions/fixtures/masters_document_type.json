@@ -237,7 +237,7 @@
       "is_purchase": true,
       "is_sales": false,
       "warehouse_required": true,
-      "is_operational": true,
+      "is_operational": false,
       "prices_required": false,
       "allow_negative_sales": false,
       "creates_serialized_items": true,
@@ -893,6 +893,171 @@
       "code": "closed",
       "name": "Closed",
       "sequence": 4,
+      "is_initial": false,
+      "is_terminal": true,
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.documenttype",
+    "pk": 14,
+    "fields": {
+      "type_code": "ME",
+      "description": "Material Estimate",
+      "affects_physical": false,
+      "affects_logical": false,
+      "affects_accounting": false,
+      "is_taxable": false,
+      "is_purchase": false,
+      "is_sales": true,
+      "warehouse_required": true,
+      "is_operational": false,
+      "prices_required": true,
+      "allow_negative_sales": true,
+      "creates_serialized_items": false,
+      "stock_movement": 0,
+      "counts_as_net_invoiced_spend": false,
+      "counts_as_job_material_issue": true,
+      "counts_as_purchase_return": false,
+      "uses_status_tracking": true,
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.documenttype",
+    "pk": 15,
+    "fields": {
+      "type_code": "OINV",
+      "description": "Opening Inventory",
+      "affects_physical": true,
+      "affects_logical": false,
+      "affects_accounting": true,
+      "is_taxable": false,
+      "is_purchase": false,
+      "is_sales": false,
+      "warehouse_required": true,
+      "is_operational": false,
+      "prices_required": true,
+      "allow_negative_sales": false,
+      "creates_serialized_items": true,
+      "stock_movement": 1,
+      "counts_as_net_invoiced_spend": false,
+      "counts_as_job_material_issue": false,
+      "counts_as_purchase_return": false,
+      "uses_status_tracking": true,
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.documenttype",
+    "pk": 16,
+    "fields": {
+      "type_code": "ADJ+",
+      "description": "Inventory Adjustment In",
+      "affects_physical": true,
+      "affects_logical": false,
+      "affects_accounting": true,
+      "is_taxable": false,
+      "is_purchase": false,
+      "is_sales": false,
+      "warehouse_required": true,
+      "is_operational": false,
+      "prices_required": true,
+      "allow_negative_sales": false,
+      "creates_serialized_items": true,
+      "stock_movement": 1,
+      "counts_as_net_invoiced_spend": false,
+      "counts_as_job_material_issue": false,
+      "counts_as_purchase_return": false,
+      "uses_status_tracking": false,
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.documenttype",
+    "pk": 17,
+    "fields": {
+      "type_code": "ADJ−",
+      "description": "Inventory Adjustment Out",
+      "affects_physical": true,
+      "affects_logical": false,
+      "affects_accounting": true,
+      "is_taxable": false,
+      "is_purchase": false,
+      "is_sales": false,
+      "warehouse_required": true,
+      "is_operational": false,
+      "prices_required": true,
+      "allow_negative_sales": false,
+      "creates_serialized_items": true,
+      "stock_movement": -1,
+      "counts_as_net_invoiced_spend": false,
+      "counts_as_job_material_issue": false,
+      "counts_as_purchase_return": false,
+      "uses_status_tracking": false,
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.documentstatus",
+    "pk": 55,
+    "fields": {
+      "document_type": 14,
+      "code": "draft",
+      "name": "Draft",
+      "sequence": 1,
+      "is_initial": true,
+      "is_terminal": false,
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.documentstatus",
+    "pk": 56,
+    "fields": {
+      "document_type": 14,
+      "code": "under_review",
+      "name": "Under Review",
+      "sequence": 2,
+      "is_initial": false,
+      "is_terminal": false,
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.documentstatus",
+    "pk": 57,
+    "fields": {
+      "document_type": 14,
+      "code": "approved",
+      "name": "Approved",
+      "sequence": 3,
+      "is_initial": false,
+      "is_terminal": true,
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.documentstatus",
+    "pk": 58,
+    "fields": {
+      "document_type": 15,
+      "code": "under_review",
+      "name": "Under Review",
+      "sequence": 1,
+      "is_initial": true,
+      "is_terminal": false,
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.documentstatus",
+    "pk": 59,
+    "fields": {
+      "document_type": 15,
+      "code": "approved",
+      "name": "Approved",
+      "sequence": 2,
       "is_initial": false,
       "is_terminal": true,
       "is_active": true
