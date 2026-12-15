@@ -1,0 +1,452 @@
+[
+  {
+    "model": "apptransactions.partytype",
+    "pk": 1,
+    "fields": {
+      "name": "Contractor",
+      "description": "Companies that perform work.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partytype",
+    "pk": 2,
+    "fields": {
+      "name": "Customer",
+      "description": "Individuals or companies that receive services.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partytype",
+    "pk": 3,
+    "fields": {
+      "name": "Vendor",
+      "description": "Companies that supply materials or services.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partytype",
+    "pk": 4,
+    "fields": {
+      "name": "Employee",
+      "description": "Internal staff.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partytype",
+    "pk": 5,
+    "fields": {
+      "name": "Staffing Partner",
+      "description": "Recruitment or workforce companies.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partytype",
+    "pk": 6,
+    "fields": {
+      "name": "Consultant",
+      "description": "External consultants.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partytype",
+    "pk": 7,
+    "fields": {
+      "name": "Partner",
+      "description": "Strategic partners.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partytype",
+    "pk": 8,
+    "fields": {
+      "name": "Government / Compliance",
+      "description": "Regulatory entities.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 1,
+    "fields": {
+      "name": "General Contractor",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 2,
+    "fields": {
+      "name": "Home Builder",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 3,
+    "fields": {
+      "name": "Commercial Builder",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 4,
+    "fields": {
+      "name": "Property Manager",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 5,
+    "fields": {
+      "name": "Develop",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 6,
+    "fields": {
+      "name": "Residential Customer",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 7,
+    "fields": {
+      "name": "Material Supplier",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 8,
+    "fields": {
+      "name": "Equipment Supplier",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 9,
+    "fields": {
+      "name": "Rental Company",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 10,
+    "fields": {
+      "name": "Manufacturer",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 11,
+    "fields": {
+      "name": "Distributor",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 12,
+    "fields": {
+      "name": "Logistics Provider",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 13,
+    "fields": {
+      "name": "Electrical Contractor",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 14,
+    "fields": {
+      "name": "Low Voltage Contractor",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 15,
+    "fields": {
+      "name": "HVAC Contractor",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 16,
+    "fields": {
+      "name": "Drywall Contractor",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 17,
+    "fields": {
+      "name": "Plumbing Contractor",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 18,
+    "fields": {
+      "name": "Fire Protection Contractor",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 19,
+    "fields": {
+      "name": "Roofing Contractor",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 20,
+    "fields": {
+      "name": "Project Manager",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 21,
+    "fields": {
+      "name": "Estimator",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 22,
+    "fields": {
+      "name": "Sales Representative",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 23,
+    "fields": {
+      "name": "Accounting",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 24,
+    "fields": {
+      "name": "Administrator",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 25,
+    "fields": {
+      "name": "Recruiting Agency",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 26,
+    "fields": {
+      "name": "Temporary Labor Provider",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 27,
+    "fields": {
+      "name": "Payroll Provider",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 28,
+    "fields": {
+      "name": "Workforce Management",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 29,
+    "fields": {
+      "name": "Engineering Consultant",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 30,
+    "fields": {
+      "name": "Design Consultant",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 31,
+    "fields": {
+      "name": "IT Consultant",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 32,
+    "fields": {
+      "name": "Safety Consultant",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 33,
+    "fields": {
+      "name": "Financial Consultant",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 34,
+    "fields": {
+      "name": "Technology Partner",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 35,
+    "fields": {
+      "name": "Referral Partner",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 36,
+    "fields": {
+      "name": "Business Partner",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 37,
+    "fields": {
+      "name": "Strategic Alliance",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 38,
+    "fields": {
+      "name": "City Authority",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 39,
+    "fields": {
+      "name": "County Authority",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 40,
+    "fields": {
+      "name": "State Agency",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 41,
+    "fields": {
+      "name": "Inspection Agency",
+      "description": "",
+      "is_active": true
+    }
+  },
+  {
+    "model": "apptransactions.partycategory",
+    "pk": 42,
+    "fields": {
+      "name": "Permit Authority",
+      "description": "",
+      "is_active": true
+    }
+  }
+]
