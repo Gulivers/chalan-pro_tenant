@@ -21,10 +21,11 @@
 </template>
 
 <script>
-import { onMounted } from 'vue';
+import { onMounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { JRButton } from '@/ui';
 import { useTenantSetup } from '@/composables/useTenantSetup';
+import { useAuthStore } from '@/stores/auth';
 
 export default {
   name: 'SetupReminderBanner',
@@ -32,10 +33,22 @@ export default {
   setup() {
     const router = useRouter();
     const setup = useTenantSetup();
+    const auth = useAuthStore();
 
     onMounted(() => {
-      setup.load().catch(() => {});
+      if (auth.isAuthenticated.value) {
+        setup.load().catch(() => {});
+      }
     });
+
+    watch(
+      () => auth.isAuthenticated.value,
+      (authed) => {
+        if (authed) {
+          setup.load().catch(() => {});
+        }
+      }
+    );
 
     async function onContinue() {
       try {

@@ -9,8 +9,10 @@ export function tStatus(code, fallbackName = '') {
     .toLowerCase()
   if (!key) return fallbackName || ''
   const path = `status.${key}`
-  const translated = i18n.global.t(path)
-  if (translated && translated !== path) return translated
+  if (i18n.global.te(path)) {
+    const translated = i18n.global.t(path)
+    if (translated && translated !== path) return translated
+  }
   return fallbackName || code
 }
 
