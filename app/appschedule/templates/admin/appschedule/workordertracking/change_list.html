@@ -1,0 +1,11 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+  <li>
+    <a href="{% url 'admin:appschedule_workordertracking_wip_report' %}" class="viewsitelink">
+      Work In Progress Report
+    </a>
+  </li>
+  {{ block.super }}
+{% endblock %}

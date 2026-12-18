@@ -112,16 +112,12 @@
           showClear
           :placeholder="$t('stockUrgency.allStatuses')" />
       </JRField>
-      <JRField
-        :label="$t('stockUrgency.attentionOnly')"
-        inputId="stock-urgency-attention"
-        :hint="$t('stockUrgency.attentionHint')"
-        class="jr-stock-urgency__attention">
+      <div class="jr-stock-urgency__attention">
         <JRCheckbox
           inputId="stock-urgency-attention"
           v-model="attentionOnly"
-          :ariaLabel="$t('stockUrgency.attentionOnly')" />
-      </JRField>
+          :label="$t('stockUrgency.attentionOnly')" />
+      </div>
       <div class="jr-stock-urgency__filter-actions">
         <JRButton
           type="button"
@@ -859,6 +855,9 @@ export default {
 }
 
 .jr-stock-urgency__attention {
+  display: flex;
+  align-items: center;
+  min-height: 2.35rem;
   align-self: end;
 }
 

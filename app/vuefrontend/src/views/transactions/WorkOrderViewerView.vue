@@ -116,9 +116,14 @@
                     <span class="jr-wov__active-order-sep" aria-hidden="true"
                       >·</span
                     >
-                    <JRBadge
-                      :value="activeOrderChip.status"
-                      :severity="activeOrderChip.statusSeverity" />
+                    <span class="jr-wov__active-order-status">
+                      <span class="jr-wov__active-order-status-label">
+                        {{ $t("common.status") }}:
+                      </span>
+                      <JRBadge
+                        :value="activeOrderChip.status"
+                        :severity="activeOrderChip.statusSeverity" />
+                    </span>
                   </template>
                 </div>
 
@@ -590,7 +595,7 @@ export default {
         id: event.id,
         phase,
         crew: event.crew_title || "",
-        date: d?.isValid() ? d.format("MM/DD") : dateStr || "",
+        date: d?.isValid() ? d.format("MM/DD/YYYY") : dateStr || "",
         status,
         statusSeverity: workOrderStatusSeverity({
           status_code: statusCode,
@@ -1130,6 +1135,20 @@ export default {
 }
 
 .jr-wov__active-order-sep {
+  color: var(--color-jr-muted, #4b5563);
+}
+
+.jr-wov__active-order-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.jr-wov__active-order-status-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
   color: var(--color-jr-muted, #4b5563);
 }
 
