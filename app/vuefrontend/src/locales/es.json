@@ -196,6 +196,7 @@
   },
   "status": {
     "draft": "Borrador",
+    "scheduled": "Programado",
     "requested": "Solicitado",
     "in_progress": "En progreso",
     "completed": "Completado",

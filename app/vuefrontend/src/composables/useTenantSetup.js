@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { fetchTenantSetup, patchTenantSetup } from '@/services/tenantSetupApi';
+import { useAuthStore } from '@/stores/auth';
 import i18n from '@/i18n';
 
 const state = ref(null);
@@ -194,6 +195,11 @@ export function useTenantSetup() {
   );
 
   async function load({ force = false } = {}) {
+    const auth = useAuthStore();
+    if (!auth.isAuthenticated.value) {
+      state.value = null;
+      return null;
+    }
     if (loadPromise && !force) return loadPromise;
     loading.value = true;
     error.value = '';
@@ -203,7 +209,7 @@ export function useTenantSetup() {
         return state.value;
       } catch (err) {
         const status = err?.response?.status;
-        if (status === 400 || status === 403 || status === 404) {
+        if (status === 400 || status === 401 || status === 403 || status === 404) {
           state.value = null;
           return null;
         }
