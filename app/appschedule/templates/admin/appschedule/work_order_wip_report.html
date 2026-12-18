@@ -1,0 +1,138 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url 'admin:appschedule_workordertracking_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; Work In Progress Report
+</div>
+{% endblock %}
+
+{% block content %}
+<div id="content-main">
+  <p style="margin-bottom: 12px; color: var(--body-quiet-color, #555);">
+    Work Orders grouped by Work Account, ordered from the oldest non-terminal Work Order
+    (same backend query as <code>GET /api/work-order-status-monitor/</code>).
+  </p>
+
+  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+    <span style="padding:4px 10px; border:1px solid var(--border-color, #ccc); background:var(--darkened-bg, #f8f8f8);">
+      <strong>{{ data.stats.open_accounts }}</strong> Open Accounts
+    </span>
+    <span style="padding:4px 10px; border:1px solid var(--border-color, #ccc); background:var(--darkened-bg, #f8f8f8);">
+      <strong>{{ data.stats.open_orders }}</strong> Open Orders
+    </span>
+    <span style="padding:4px 10px; border:1px solid var(--border-color, #ccc); background:var(--darkened-bg, #f8f8f8);">
+      <strong>{{ data.stats.terminal_orders }}</strong> Completed (Terminal)
+    </span>
+  </div>
+
+  <form method="get" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; padding:10px; margin-bottom:16px; border:1px solid var(--border-color, #ccc); background:var(--darkened-bg, #f8f8f8);">
+    <div>
+      <label for="id_search" style="display:block; font-weight:600; font-size:12px;">Search</label>
+      <input id="id_search" type="text" name="search" value="{{ search }}" placeholder="Account, lot, builder, crew, #id" style="min-width:220px;" />
+    </div>
+    <div>
+      <label for="id_status" style="display:block; font-weight:600; font-size:12px;">Status</label>
+      <select id="id_status" name="status">
+        <option value="">All statuses</option>
+        {% for st in data.filters.statuses %}
+          <option value="{{ st.code }}" {% if status_filter == st.code %}selected{% endif %}>
+            {{ st.name }}{% if st.is_terminal %} (Terminal){% endif %}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="id_category" style="display:block; font-weight:600; font-size:12px;">Category</label>
+      <select id="id_category" name="category">
+        <option value="">All categories</option>
+        {% for cat in data.filters.categories %}
+          <option value="{{ cat.id }}" {% if category_id == cat.id %}selected{% endif %}>
+            {{ cat.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="id_per_page" style="display:block; font-weight:600; font-size:12px;">Per page</label>
+      <select id="id_per_page" name="per_page">
+        <option value="25" {% if per_page == 25 %}selected{% endif %}>25</option>
+        <option value="50" {% if per_page == 50 %}selected{% endif %}>50</option>
+        <option value="100" {% if per_page == 100 %}selected{% endif %}>100</option>
+      </select>
+    </div>
+    <div style="padding-bottom:4px;">
+      <label style="font-weight:600; font-size:12px;">
+        <input type="checkbox" name="include_terminal" value="1" {% if include_terminal %}checked{% endif %} />
+        Include completed
+      </label>
+    </div>
+    <div>
+      <input type="submit" value="Filter" class="default" />
+      <a href="{% url 'admin:appschedule_workordertracking_wip_report' %}" class="button" style="margin-left:4px;">Clear</a>
+    </div>
+  </form>
+
+  {% if data.items %}
+    <table style="width:100%; border-collapse:collapse;">
+      <thead>
+        <tr>
+          <th style="text-align:left;">Status</th>
+          <th style="text-align:left;">Order #</th>
+          <th style="text-align:left;">Category</th>
+          <th style="text-align:left;">Crew</th>
+          <th style="text-align:left;">Date</th>
+          <th style="text-align:right;">Age (days)</th>
+          <th style="text-align:left;">Updated</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for group in data.items %}
+          <tr style="background:var(--darkened-bg, #efefef); border-top:2px solid var(--border-color, #ccc);">
+            <td colspan="7" style="padding:8px 10px;">
+              <strong>{{ group.title }}</strong> (WA #{{ group.work_account_id }})
+              {% if group.builder_name %} · {{ group.builder_name }}{% endif %}
+              {% if group.community_name %} · {{ group.community_name }}{% endif %}
+              {% if group.lot %} · Lot {{ group.lot }}{% endif %}
+              {% if group.house_model_name %} · {{ group.house_model_name }}{% endif %}
+              &nbsp;|&nbsp;
+              Oldest open: <strong>{{ group.oldest_open_date|default:"—" }}</strong>
+              &nbsp;|&nbsp;
+              Open: <strong>{{ group.open_count }}</strong>
+              {% if group.terminal_count %} · Completed: <strong>{{ group.terminal_count }}</strong>{% endif %}
+            </td>
+          </tr>
+          {% for wo in group.work_orders %}
+            <tr {% if wo.is_terminal %}style="opacity:0.7;"{% endif %}>
+              <td>{{ wo.status_name }} <code>({{ wo.status_code }})</code></td>
+              <td>#{{ wo.id }}</td>
+              <td>{{ wo.category_name|default:"—" }}</td>
+              <td>{{ wo.crew_title|default:"—" }}</td>
+              <td>{{ wo.date|default:"—" }}</td>
+              <td style="text-align:right;">{% if wo.days_open != None %}{{ wo.days_open }}d{% else %}—{% endif %}</td>
+              <td>{{ wo.status_updated_at|default:"—" }}</td>
+            </tr>
+          {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+      <span>Page {{ page }} of {{ total_pages }} ({{ data.totalAccounts }} accounts)</span>
+      <div>
+        {% if page > 1 %}
+          <a class="button" href="?{% if base_qs %}{{ base_qs }}&{% endif %}page={{ page|add:'-1' }}">Previous</a>
+        {% endif %}
+        {% if page < total_pages %}
+          <a class="button" href="?{% if base_qs %}{{ base_qs }}&{% endif %}page={{ page|add:'1' }}">Next</a>
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <p>No Work Orders match the current filters.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -13,6 +13,8 @@ from .work_order_status_api import (
     WorkOrderProgressItemViewSet,
     WorkOrderEventStatusViewSet,
     work_account_progress_view,
+    work_order_status_monitor_view,
+    work_order_status_monitor_excel_view,
 )
 
 router = DefaultRouter()
@@ -90,6 +92,16 @@ urlpatterns = [
         'api/work-accounts/<int:work_account_id>/work-order-progress/',
         work_account_progress_view,
         name='work-account-work-order-progress',
+    ),
+    path(
+        'api/work-order-status-monitor/',
+        work_order_status_monitor_view,
+        name='work-order-status-monitor',
+    ),
+    path(
+        'api/work-order-status-monitor/excel/',
+        work_order_status_monitor_excel_view,
+        name='work-order-status-monitor-excel',
     ),
     path('api/schedule-report/', download_schedule_pdf, name='download_schedule_pdf'),
     path(

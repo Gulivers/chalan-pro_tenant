@@ -5,6 +5,15 @@
     size="xl"
     :show-footer="false"
     @update:visible="onVisibleChange">
+    <template #header>
+      <div class="jr-schedule-event__dialog-header">
+        <span class="p-dialog-title">{{ dialogHeader }}</span>
+        <JRBadge
+          class="jr-schedule-event__dialog-state"
+          :value="is_draft ? $t('status.draft') : $t('schedule.event.posted')"
+          :severity="is_draft ? 'secondary' : 'success'" />
+      </div>
+    </template>
     <div class="jr-schedule-event">
       <header class="jr-schedule-event__header">
         <div class="jr-schedule-event__header-main">
@@ -18,11 +27,18 @@
             </span>
             <h2 class="jr-schedule-event__title">{{ displayHeaderTitle }}</h2>
           </div>
-          <JRBadge
-            :value="
-              is_draft ? $t('status.draft') : $t('schedule.event.posted')
-            "
-            :severity="is_draft ? 'secondary' : 'success'" />
+          <div
+            v-if="workOrderStatusBadge"
+            class="jr-schedule-event__header-badges">
+            <span class="jr-schedule-event__wo-status">
+              <span class="jr-schedule-event__wo-status-label">
+                {{ $t("common.status") }}:
+              </span>
+              <JRBadge
+                :value="workOrderStatusBadge.label"
+                :severity="workOrderStatusBadge.severity" />
+            </span>
+          </div>
         </div>
 
         <dl v-if="headerMetaItems.length" class="jr-schedule-event__meta">
@@ -239,7 +255,9 @@
             :event-id="discussionEventId"
             :work-account-id="discussionWorkAccountId"
             :sync-route="false"
-            initial-tab="chat" />
+            initial-tab="chat"
+            @status-changed="onOrderStatusChanged"
+            @progress-changed="onOrderStatusChanged" />
           <JREmptyState
             v-else
             class="jr-schedule-event__discussion-empty"
@@ -257,6 +275,8 @@ import Swal from "sweetalert2";
 import dayjs from "dayjs";
 import WorkAccountSelector from "@components/transactions/WorkAccountSelector.vue";
 import WorkOrderViewerTabs from "@components/work-accounts/WorkOrderViewerTabs.vue";
+import { workOrderStatusSeverity } from "@/utils/workOrderStatus";
+import { tStatus } from "@/utils/statusI18n";
 import {
   JRDialog,
   JRField,
@@ -311,6 +331,7 @@ export default {
       crewCategory: "",
       eventMeta: null,
       workAccountDetails: null,
+      workOrderStatus: null,
       isEditing: false,
       titleManuallyEdited: false,
       is_draft: true,
@@ -435,8 +456,29 @@ export default {
       const parsed = Number(raw);
       return Number.isFinite(parsed) ? parsed : null;
     },
+    workOrderStatusBadge() {
+      const st = this.workOrderStatus;
+      const code = st?.status_code || this.eventMeta?.work_order_status_code;
+      const name = st?.status_name || this.eventMeta?.work_order_status_name;
+      if (!code && !name) return null;
+      return {
+        label: tStatus(code, name),
+        severity: workOrderStatusSeverity({
+          status_code: code,
+          is_terminal: !!(
+            st?.is_terminal ?? this.eventMeta?.work_order_status_is_terminal
+          ),
+        }),
+      };
+    },
   },
   watch: {
+    discussionEventId: {
+      immediate: true,
+      handler(newId) {
+        this.loadWorkOrderStatus(newId);
+      },
+    },
     isAbsence(newVal) {
       if (newVal) {
         this.localFormData.work_account = null;
@@ -491,6 +533,27 @@ export default {
         this.event_data = null;
         this.eventMeta = null;
         this.workAccountDetails = null;
+      }
+    },
+    onOrderStatusChanged(payload) {
+      if (payload?.status_code || payload?.status_name) {
+        this.workOrderStatus = payload;
+        return;
+      }
+      this.loadWorkOrderStatus();
+    },
+    async loadWorkOrderStatus(eventId = this.discussionEventId) {
+      if (!eventId) {
+        this.workOrderStatus = null;
+        return;
+      }
+      try {
+        const { data } = await axios.get(
+          `/api/events/${eventId}/work-order-status/`
+        );
+        this.workOrderStatus = data || null;
+      } catch {
+        this.workOrderStatus = null;
       }
     },
     async loadWorkAccountDetails(waId = this.localFormData.work_account) {
@@ -886,6 +949,42 @@ export default {
   color: var(--color-jr-text, #111827);
   line-height: 1.35;
   word-break: break-word;
+}
+
+.jr-schedule-event__dialog-header {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  line-height: 1.2;
+}
+
+.jr-schedule-event__dialog-state {
+  margin: 0;
+}
+
+.jr-schedule-event__header-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.jr-schedule-event__wo-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.jr-schedule-event__wo-status-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-jr-muted, #4b5563);
 }
 
 .jr-schedule-event__layout {

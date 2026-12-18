@@ -117,6 +117,24 @@
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
+
+            <SidebarGroup v-if="reportMenuItems.length">
+              <SidebarGroupLabel>{{ $t("nav.reports") }}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem
+                    v-for="item in reportMenuItems"
+                    :key="item.text">
+                    <SidebarMenuButton
+                      :is-active="isSubRouteActive(item, reportMenuItems)"
+                      @click="navigateTo(item.route)">
+                      <component :is="iconFor(item.icon)" />
+                      <span>{{ navLabel(item.text) }}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
           </SidebarContent>
 
           <!-- Mobile: VirtualScroller + account footer -->
@@ -463,7 +481,21 @@ export default {
           route: "/reports-exports",
           icon: "reports",
           permission: "apptransactions.change_workaccount",
-          group: "workflow",
+          group: "reports",
+        },
+        {
+          text: "Product Stock",
+          route: "/stock-urgency",
+          icon: "inventory",
+          permission: "appinventory.view_product",
+          group: "reports",
+        },
+        {
+          text: "Work Order Monitor",
+          route: "/work-order-status",
+          icon: "schedule",
+          permission: "appschedule.view_event",
+          group: "reports",
         },
         {
           text: "Inventory",
@@ -473,11 +505,6 @@ export default {
             {
               text: "Dashboard",
               route: "/inventory-dashboard",
-              permission: "appinventory.view_product",
-            },
-            {
-              text: "Product Stock",
-              route: "/stock-urgency",
               permission: "appinventory.view_product",
             },
             {
@@ -573,6 +600,11 @@ export default {
               text: "Party Categories",
               route: "/party-categories",
               permission: "apptransactions.view_partycategory",
+            },
+            {
+              text: "Work Order Workflow",
+              route: "/work-order-workflow",
+              permission: "appschedule.view_workorderstatus",
             },
           ],
         },
@@ -676,6 +708,11 @@ export default {
         (item) => item.group === "workflow" && this.canAccessMenuItem(item)
       );
     },
+    reportMenuItems() {
+      return this.menuItems.filter(
+        (item) => item.group === "reports" && this.canAccessMenuItem(item)
+      );
+    },
     userInitials() {
       const name = (this.userName || "JR").trim();
       if (!name) return "JR";
@@ -749,6 +786,24 @@ export default {
               });
             }
           }
+        }
+      }
+
+      if (this.reportMenuItems.length) {
+        rows.push({
+          type: "label",
+          key: "label-reports",
+          textKey: "nav.reports",
+        });
+        for (const item of this.reportMenuItems) {
+          rows.push({
+            type: "link",
+            key: `rep-${item.route}`,
+            text: item.text,
+            route: item.route,
+            icon: item.icon,
+            active: this.isSubRouteActive(item, this.reportMenuItems),
+          });
         }
       }
 

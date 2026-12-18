@@ -19,6 +19,9 @@
     <template v-if="$slots.header" #header>
       <slot name="header" />
     </template>
+    <template v-if="$slots.groupheader" #groupheader="slotProps">
+      <slot name="groupheader" v-bind="slotProps" />
+    </template>
     <template v-if="$slots.footer" #footer>
       <slot name="footer" />
     </template>
