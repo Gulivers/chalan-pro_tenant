@@ -379,6 +379,7 @@ export default {
     }
 
     async function ensureLoaded() {
+      if (!auth.isAuthenticated.value) return;
       try {
         await Promise.all([setup.load(), resolveTenantContext()]);
         syncPhase();
@@ -468,7 +469,20 @@ export default {
       }
     }
 
-    onMounted(ensureLoaded);
+    onMounted(() => {
+      if (auth.isAuthenticated.value) {
+        ensureLoaded();
+      }
+    });
+
+    watch(
+      () => auth.isAuthenticated.value,
+      (authed) => {
+        if (authed) {
+          ensureLoaded();
+        }
+      }
+    );
 
     watch(
       () => setup.panelOpen.value,
