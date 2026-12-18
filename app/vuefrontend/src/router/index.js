@@ -125,6 +125,10 @@ const AbsenceReasonForm = () =>
 const TruckForm = () => import("@components/crews/TruckForm.vue");
 const TruckAssignmentForm = () =>
   import("@components/crews/TruckAssignmentForm.vue");
+const WorkOrderWorkflowView = () =>
+  import("@views/schedule/WorkOrderWorkflowView.vue");
+const WorkOrderStatusMonitorView = () =>
+  import("@views/schedule/WorkOrderStatusMonitorView.vue");
 
 // ───────────────────────────────────────────────────────────
 // EXPORT ROUTER
@@ -1224,6 +1228,24 @@ const routes = [
     meta: {
       requiresAuth: true,
       requiredPermissions: ["apptransactions.add_partycategory"],
+    },
+  },
+  {
+    path: "/work-order-status",
+    name: "work-order-status-monitor",
+    component: WorkOrderStatusMonitorView,
+    meta: {
+      requiresAuth: true,
+      requiredPermissions: ["appschedule.view_event"],
+    },
+  },
+  {
+    path: "/work-order-workflow",
+    name: "work-order-workflow",
+    component: WorkOrderWorkflowView,
+    meta: {
+      requiresAuth: true,
+      requiredPermissions: ["appschedule.view_workorderstatus"],
     },
   },
   {

@@ -1,8 +1,12 @@
 """Django Admin for Work Order status catalog, progress templates, and tracking."""
 
+import math
+
 from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django.db.models import ProtectedError
+from django.template.response import TemplateResponse
+from django.urls import path
 from django.utils.html import format_html
 
 from appschedule.models import (
@@ -258,6 +262,79 @@ class WorkOrderTrackingAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return request.user.is_superuser
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom = [
+            path(
+                'wip-report/',
+                self.admin_site.admin_view(self.wip_report_view),
+                name='appschedule_workordertracking_wip_report',
+            ),
+        ]
+        return custom + urls
+
+    def wip_report_view(self, request):
+        from appschedule.work_order_status_api import (
+            build_work_order_status_monitor_data,
+        )
+
+        try:
+            page = max(int(request.GET.get('page', 1) or 1), 1)
+        except (TypeError, ValueError):
+            page = 1
+        try:
+            per_page = min(max(int(request.GET.get('per_page', 25) or 25), 1), 100)
+        except (TypeError, ValueError):
+            per_page = 25
+
+        include_terminal = str(
+            request.GET.get('include_terminal', '0')
+        ).strip().lower() in ('1', 'true', 'yes', 'on')
+        status_filter = (request.GET.get('status') or '').strip()
+        category_raw = (request.GET.get('category') or '').strip()
+        search = (request.GET.get('search') or '').strip()
+
+        category_id = None
+        if category_raw:
+            try:
+                category_id = int(category_raw)
+            except (TypeError, ValueError):
+                category_id = None
+
+        data = build_work_order_status_monitor_data(
+            search=search,
+            status_filter=status_filter,
+            category_id=category_id,
+            include_terminal=include_terminal,
+            page=page,
+            per_page=per_page,
+        )
+        total_pages = max(1, math.ceil(data['totalAccounts'] / per_page))
+
+        query_params = request.GET.copy()
+        query_params.pop('page', None)
+        base_qs = query_params.urlencode()
+
+        context = {
+            **self.admin_site.each_context(request),
+            'title': 'Work In Progress (Work Order Status Monitor)',
+            'opts': self.model._meta,
+            'data': data,
+            'search': search,
+            'status_filter': status_filter,
+            'category_id': category_id,
+            'include_terminal': include_terminal,
+            'page': page,
+            'per_page': per_page,
+            'total_pages': total_pages,
+            'base_qs': base_qs,
+        }
+        return TemplateResponse(
+            request,
+            'admin/appschedule/work_order_wip_report.html',
+            context,
+        )
 
 
 @admin.register(WorkOrderStatusHistory)

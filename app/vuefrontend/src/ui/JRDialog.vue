@@ -10,6 +10,9 @@
     :closeButtonProps="closeButtonProps"
     @update:visible="$emit('update:visible', $event)"
   >
+    <template v-if="$slots.header" #header>
+      <slot name="header" />
+    </template>
     <template #closeicon>
       <svg
         width="16"
