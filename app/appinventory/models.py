@@ -506,8 +506,8 @@ class ProductImage(models.Model):
     class Meta:
         ordering = ['-is_primary', '-uploaded_at']
         indexes = [
-            models.Index(fields=['product']),
-            models.Index(fields=['product', 'is_primary']),
+            models.Index(fields=['product'], name='appinventor_product_img_p_idx'),
+            models.Index(fields=['product', 'is_primary'], name='appinventor_product_img_pp_idx'),
         ]
         verbose_name = "Product Image"
         verbose_name_plural = "Product Images"

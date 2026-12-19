@@ -425,7 +425,7 @@ export default {
     const sidebarOpen = ref(!isNarrowViewport());
     /** When true on a WA route, list all work orders (like /viewer). */
     const listAllWorkOrders = ref(false);
-    /** Operations inbox scope: active | leaves | all */
+    /** Operations inbox scope: active | absences | all */
     const opsScope = ref("active");
     const sessionStartedAt = ref(Date.now());
     const firstActionTracked = ref(false);
