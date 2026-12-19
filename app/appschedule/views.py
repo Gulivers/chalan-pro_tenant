@@ -537,11 +537,24 @@ class MyEventsView(APIView):
         queryset = queryset.order_by('-unread_count_fixed', '-date')
 
         if search:
-            queryset = queryset.filter(
-                Q(title__icontains=search) |
-                Q(description__icontains=search) |
-                Q(crew__name__icontains=search)
-            )
+            for word in search.strip().split():
+                token = word.lstrip('#')
+                word_q = (
+                    Q(title__icontains=word)
+                    | Q(description__icontains=word)
+                    | Q(crew__name__icontains=word)
+                    | Q(crew__category__name__icontains=word)
+                    | Q(job__name__icontains=word)
+                    | Q(work_account__title__icontains=word)
+                    | Q(work_account__lot__icontains=word)
+                    | Q(work_account__address__icontains=word)
+                    | Q(work_account__builder__name__icontains=word)
+                    | Q(work_account__job__name__icontains=word)
+                    | Q(work_account__house_model__name__icontains=word)
+                )
+                if token.isdigit():
+                    word_q |= Q(id=int(token)) | Q(work_account_id=int(token))
+                queryset = queryset.filter(word_q)
 
         paginator = self.pagination_class()
         page = paginator.paginate_queryset(queryset, request, view=self)
