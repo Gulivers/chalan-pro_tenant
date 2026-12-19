@@ -313,7 +313,7 @@ export default {
 
     const scopeChips = computed(() => [
       { id: "active", label: t("workOrderViewer.opsScopeActive") },
-      { id: "leaves", label: t("workOrderViewer.opsScopeLeaves") },
+      { id: "absences", label: t("workOrderViewer.opsScopeAbsences") },
       { id: "all", label: t("workOrderViewer.opsScopeAll") },
     ]);
 

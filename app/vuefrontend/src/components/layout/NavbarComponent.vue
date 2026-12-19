@@ -12,7 +12,7 @@
       :collapsible="isMobile ? 'offcanvas' : 'icon'"
       :overlay="isMobile"
       v-model:open="sidebarOpen"
-      width="17rem"
+      width="14.5rem"
       icon-width="3.25rem">
       <SidebarSpacer />
       <SidebarAside>
@@ -28,9 +28,9 @@
                   target="jr-main-sidebar"
                   :aria-label="$t('common.toggleSidebar')">
                   <Bars />
-                  <span class="jr-shell-sidebar__trigger-label">{{
-                    $t("common.menu")
-                  }}</span>
+                  <span class="jr-shell-sidebar__trigger-label">
+                    {{ $t("common.menu") }}
+                  </span>
                 </SidebarTrigger>
                 <!-- Mobile: tenant brand (unchanged) -->
                 <SidebarMenuButton
@@ -158,9 +158,7 @@
                     v-if="item.type === 'label'"
                     class="jr-shell-sidebar__vs-label"
                     role="presentation">
-                    {{
-                      item.textKey ? $t(item.textKey) : navLabel(item.text)
-                    }}
+                    {{ item.textKey ? $t(item.textKey) : navLabel(item.text) }}
                   </div>
                   <button
                     v-else-if="item.type === 'link'"
@@ -202,9 +200,7 @@
             </VirtualScroller>
           </SidebarContent>
 
-          <SidebarFooter
-            v-if="isMobile"
-            class="jr-shell-sidebar__footer">
+          <SidebarFooter v-if="isMobile" class="jr-shell-sidebar__footer">
             <SidebarMenu>
               <SidebarMenuItem>
                 <AppShellUserMenu
@@ -263,9 +259,9 @@
           "
           :aria-expanded="sidebarOpen">
           <Bars />
-          <span class="jr-shell-mobile-bar__menu-label">{{
-            $t("common.menu")
-          }}</span>
+          <span class="jr-shell-mobile-bar__menu-label">
+            {{ $t("common.menu") }}
+          </span>
         </SidebarTrigger>
 
         <router-link
@@ -307,8 +303,8 @@
 </template>
 
 <script>
-import { getAccessToken } from '@/auth/tokenHelpers';
-import { useAuthStore } from '@/stores/auth';
+import { getAccessToken } from "@/auth/tokenHelpers";
+import { useAuthStore } from "@/stores/auth";
 import Box from "@primeicons/vue/box";
 import Building from "@primeicons/vue/building";
 import BuildingColumns from "@primeicons/vue/building-columns";
@@ -700,17 +696,17 @@ export default {
         (item) =>
           item.group === "modules" &&
           item.children &&
-          this.visibleChildren(item).length > 0
+          this.visibleChildren(item).length > 0,
       );
     },
     workflowMenuItems() {
       return this.menuItems.filter(
-        (item) => item.group === "workflow" && this.canAccessMenuItem(item)
+        (item) => item.group === "workflow" && this.canAccessMenuItem(item),
       );
     },
     reportMenuItems() {
       return this.menuItems.filter(
-        (item) => item.group === "reports" && this.canAccessMenuItem(item)
+        (item) => item.group === "reports" && this.canAccessMenuItem(item),
       );
     },
     userInitials() {
@@ -842,7 +838,7 @@ export default {
     },
     visibleChildren(item) {
       return (item?.children || []).filter((child) =>
-        this.canAccessMenuItem(child)
+        this.canAccessMenuItem(child),
       );
     },
     syncViewport() {
@@ -914,12 +910,12 @@ export default {
     },
     isDropdownActive(item) {
       return this.visibleChildren(item).some((subItem) =>
-        this.isRouteActive(subItem.route)
+        this.isRouteActive(subItem.route),
       );
     },
     syncOpenModule() {
       const active = this.moduleMenuItems.find((item) =>
-        this.isDropdownActive(item)
+        this.isDropdownActive(item),
       );
       this.openModuleKey = active ? active.text : null;
     },

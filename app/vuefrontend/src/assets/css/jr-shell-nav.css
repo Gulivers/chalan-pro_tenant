@@ -1,7 +1,7 @@
 /* JobRhythm app shell — PrimeVue Sidebar navigation */
 
 :root {
-  --jr-sidebar-width: 17rem;
+  --jr-sidebar-width: 14.5rem;
   --jr-sidebar-rail: 3.25rem;
   --jr-shell-mobile-bar: 3rem;
   --jr-shell-topbar: 3.5rem;
@@ -448,7 +448,9 @@ body {
   font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .jr-shell-sidebar__vs-btn svg {
@@ -531,7 +533,9 @@ body {
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .jr-shell-sidebar__footer .jr-shell-topbar__user:hover,
@@ -725,7 +729,9 @@ body {
     line-height: 1.25;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
   .jr-shell-topbar__nav-link:hover {
@@ -821,7 +827,9 @@ body {
     font: inherit;
     font-size: 0.8125rem;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
   }
 
   .jr-shell-topbar__user:hover,
@@ -927,7 +935,9 @@ body {
   text-decoration: none;
   color: var(--color-jr-muted);
   font-weight: 500;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .p-menu.jr-shell-topbar-menu
@@ -1162,7 +1172,9 @@ body {
   color: var(--color-jr-muted);
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease,
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
     border-color 0.15s ease;
 }
 
@@ -1272,7 +1284,9 @@ body {
   border-radius: var(--radius-jr-panel);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease,
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
     box-shadow 0.15s ease;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
@@ -1473,7 +1487,9 @@ body {
     background: transparent;
     color: rgba(255, 255, 255, 0.9);
     cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
   .jr-shell-mobile-bar__menu:hover,

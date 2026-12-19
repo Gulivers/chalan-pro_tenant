@@ -730,7 +730,7 @@
     "selectOrderGuideTitle": "Select a work order",
     "selectOrderGuideDesc": "Select a work order to view chat, status, notes, and the rest of the tools.",
     "opsScopeActive": "Active WA",
-    "opsScopeLeaves": "Leaves",
+    "opsScopeAbsences": "Absences",
     "opsScopeAll": "All",
     "opsScopeAria": "Operations list filters",
     "chatForWorkOrder": "Chat for this work order",
