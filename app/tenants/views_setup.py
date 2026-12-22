@@ -23,6 +23,16 @@ from .setup_progress import (
 )
 
 
+def _can_access_setup(user, tenant) -> bool:
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    return bool(
+        getattr(user, 'is_staff', False)
+        or getattr(user, 'is_superuser', False)
+        or is_tenant_owner(user, tenant)
+    )
+
+
 def _payload_for_tenant(tenant, user) -> dict:
     progress = normalize_progress(getattr(tenant, 'setup_progress', None) or {})
     seed_done = bool(getattr(tenant, 'seed_inventory_done', False))
@@ -37,6 +47,7 @@ def _payload_for_tenant(tenant, user) -> dict:
         'welcome_modal_dismissed': merged['welcome_modal_dismissed'],
         'seed_inventory_done': seed_done,
         'is_tenant_owner': is_tenant_owner(user, tenant),
+        'can_access_setup': _can_access_setup(user, tenant),
         'counts': counts,
         'steps': steps,
         'critical_steps': list(CRITICAL_STEPS),
@@ -74,11 +85,9 @@ class TenantSetupView(APIView):
                 {'detail': 'Tenant context is required.'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if not (
-            is_tenant_owner(request.user, tenant) or request.user.is_staff
-        ):
+        if not _can_access_setup(request.user, tenant):
             return Response(
-                {'detail': 'Only the tenant administrator can update setup progress.'},
+                {'detail': 'Only staff or tenant administrators can update setup progress.'},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
