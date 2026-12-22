@@ -116,6 +116,13 @@ export default {
           label: this.$t("common.billing"),
           command: () => this.$emit("navigate", "/billing"),
         });
+      }
+
+      if (
+        this.isTenantOwner ||
+        this.isStaff ||
+        !!this.authUser?.is_superuser
+      ) {
         items.push({
           label: this.$t("nav.setupAssistant"),
           command: () => {

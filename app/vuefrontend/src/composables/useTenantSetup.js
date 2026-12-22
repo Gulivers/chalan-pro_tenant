@@ -97,6 +97,9 @@ function stepCopy(i18nKey) {
 
 export function useTenantSetup() {
   const isOwner = computed(() => !!state.value?.is_tenant_owner);
+  const canAccessSetup = computed(
+    () => !!(state.value?.can_access_setup ?? state.value?.is_tenant_owner)
+  );
   const setupCompleted = computed(() => !!state.value?.setup_completed);
   const criticalReady = computed(() => !!state.value?.critical_ready);
   const nextRecommended = computed(() => state.value?.next_recommended || null);
@@ -107,18 +110,18 @@ export function useTenantSetup() {
   );
 
   const showBanner = computed(() => {
-    if (!state.value || !isOwner.value || setupCompleted.value) return false;
+    if (!state.value || !canAccessSetup.value || setupCompleted.value) return false;
     if (state.value.banner_dismissed) return false;
     return true;
   });
 
   const showDashboardGuide = computed(() => {
-    if (!state.value || !isOwner.value) return false;
+    if (!state.value || !canAccessSetup.value) return false;
     return !setupCompleted.value;
   });
 
   const shouldAutoOpenWelcome = computed(() => {
-    if (!state.value || !isOwner.value || setupCompleted.value) return false;
+    if (!state.value || !canAccessSetup.value || setupCompleted.value) return false;
     if (state.value.welcome_modal_dismissed) return false;
     return true;
   });
