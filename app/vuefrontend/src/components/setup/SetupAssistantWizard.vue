@@ -7,12 +7,6 @@
     @update:visible="onVisible">
     <div class="jr-setup-wizard jr-pilot">
       <header class="jr-setup-wizard__brand">
-        <img
-          v-if="tenantLogoUrl && !tenantLogoFailed"
-          :src="tenantLogoUrl"
-          :alt="tenantName || $t('setup.companyLogoAlt')"
-          class="jr-setup-wizard__logo"
-          @error="tenantLogoFailed = true" />
         <div class="jr-setup-wizard__brand-copy">
           <p class="jr-setup-wizard__brand-name">
             {{ tenantName || 'JobRhythm' }}
@@ -307,8 +301,6 @@ export default {
     const actionError = ref('');
     const resolvedName = ref('');
     const tenantName = ref('');
-    const tenantLogoUrl = ref('');
-    const tenantLogoFailed = ref(false);
 
     const greetName = computed(() =>
       resolvedName.value ? `, ${resolvedName.value}` : ''
@@ -361,17 +353,11 @@ export default {
       if (fromStoreUser?.tenant_name) {
         tenantName.value = fromStoreUser.tenant_name;
       }
-      if (fromStoreUser?.tenant_logo_url) {
-        tenantLogoUrl.value = fromStoreUser.tenant_logo_url;
-        tenantLogoFailed.value = false;
-      }
       try {
         const { data } = await axios.get('/api/auth/me/');
         resolvedName.value =
           displayFirstName(data?.username || data?.email) || resolvedName.value;
         tenantName.value = data?.tenant_name || tenantName.value || '';
-        tenantLogoUrl.value = data?.tenant_logo_url || tenantLogoUrl.value || '';
-        tenantLogoFailed.value = false;
         if (data) auth.setUser?.(data);
       } catch (_) {
         /* keep store fallbacks */
@@ -516,8 +502,6 @@ export default {
       actionError,
       greetName,
       tenantName,
-      tenantLogoUrl,
-      tenantLogoFailed,
       badgeSeverity,
       badgeLabel,
       goPhase,
@@ -549,16 +533,6 @@ export default {
   padding-bottom: 1rem;
   margin-bottom: 0.15rem;
   border-bottom: 1px solid var(--color-jr-border);
-}
-
-.jr-setup-wizard__logo {
-  width: 3.5rem;
-  height: 3.5rem;
-  object-fit: contain;
-  flex: 0 0 auto;
-  background: var(--color-jr-surface-muted);
-  border: 1px solid var(--color-jr-border);
-  border-radius: var(--radius-jr-control, 0);
 }
 
 .jr-setup-wizard__brand-copy {
